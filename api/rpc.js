@@ -1,4 +1,8 @@
 export default async function handler(req, res) {
+  if (req.method === "GET") {
+    return res.status(200).json({ ok: true, message: "LaundryTanyoe /api/rpc aktif" });
+  }
+
   if (req.method !== "POST") {
     return res.status(405).json({ ok: false, message: "Method not allowed" });
   }
@@ -7,15 +11,16 @@ export default async function handler(req, res) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !serviceKey) {
-    return res.status(500).json({ ok: false, message: "ENV SUPABASE_URL atau SUPABASE_SERVICE_ROLE_KEY belum terbaca di Vercel." });
+    return res.status(500).json({
+      ok: false,
+      message: "Environment variable SUPABASE_URL atau SUPABASE_SERVICE_ROLE_KEY belum diatur di Vercel."
+    });
   }
 
   const { action, payload = {} } = req.body || {};
 
   const rpcMap = {
     unified_login: "verify_unified_login",
-    tenant_login: "verify_tenant_login",
-    sa_login: "verify_superadmin_login",
     tenant_bundle: "tenant_get_bundle",
     tenant_create_order: "tenant_create_order_multi_item",
     tenant_handover: "tenant_handover_order",
@@ -46,20 +51,24 @@ export default async function handler(req, res) {
       body: JSON.stringify(payload)
     });
 
-    const text = await response.text();
-    let data = null;
-    try { data = text ? JSON.parse(text) : null; } catch { data = { message: text }; }
+    const rawText = await response.text();
+    let parsed = null;
+    try {
+      parsed = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      parsed = { message: rawText };
+    }
 
     if (!response.ok) {
       return res.status(response.status).json({
         ok: false,
-        message: data?.message || data?.error || `HTTP ${response.status}: ${text.slice(0, 160)}`
+        message: parsed?.details || parsed?.hint || parsed?.message || `HTTP ${response.status}`
       });
     }
 
-    const result = Array.isArray(data) ? data[0] : data;
+    const result = Array.isArray(parsed) ? parsed[0] : parsed;
     return res.status(200).json(result || { ok: false, message: "Respons kosong dari database." });
   } catch (err) {
-    return res.status(500).json({ ok: false, message: err.message || "Kesalahan koneksi server." });
+    return res.status(500).json({ ok: false, message: err.message || "Kesalahan koneksi ke Supabase." });
   }
 }
