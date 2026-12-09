@@ -214,6 +214,7 @@
     button.indigo { background: var(--owner); border-color: var(--owner); color: #fff; }
     button.sa-btn { background: var(--sa); border-color: var(--sa); color: #fff; }
     button.warn { background: var(--warn-bg); border-color: #fcd34d; color: var(--warn-ink); }
+    button.done-wa { background: #dcfce7; border-color: #86efac; color: #166534; }
     button.danger { background: var(--danger-bg); border-color: #fca5a5; color: var(--danger-ink); }
     button.sm { padding: 5px 8px; font-size: 0.75rem; }
     button.xs { padding: 4px 7px; font-size: 0.72rem; }
@@ -960,6 +961,7 @@
     setInterval(updateClock, 15000);
 
     window.addEventListener("DOMContentLoaded", async () => {
+      initListDelegates();
       try {
         const raw = localStorage.getItem(SESSION_KEY);
         if (!raw) return;
@@ -1029,6 +1031,37 @@
       document.getElementById("clientShell").classList.add("hidden");
       document.getElementById("saShell").classList.remove("hidden");
       showSaTab("clients");
+    }
+
+    function initListDelegates() {
+      const rekapBox = document.getElementById("rekapList");
+      if (rekapBox && !rekapBox.dataset.bound) {
+        rekapBox.dataset.bound = "1";
+        rekapBox.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-act]");
+          if (!btn) return;
+          const act = btn.dataset.act;
+          const oid = btn.dataset.id;
+          const o = (clientData?.orders || []).find(x => String(x.id) === String(oid));
+          if (!o) return;
+
+          if (act === "nota") openNotaModal(o, "FULL");
+          else if (act === "wa-faktur") sendInvoiceTextWa(o);
+          else if (act === "wa-selesai") sendWaDone(o);
+          else if (act === "serahkan") confirmHandover(o.id);
+        });
+      }
+
+      const histBox = document.getElementById("historyList");
+      if (histBox && !histBox.dataset.bound) {
+        histBox.dataset.bound = "1";
+        histBox.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-act='nota-hist']");
+          if (!btn) return;
+          const o = (clientData?.orders || []).find(x => String(x.id) === String(btn.dataset.id));
+          if (o) openNotaModal(o, "VIEW_ONLY");
+        });
+      }
     }
 
     // ==================== CLIENT ====================
@@ -1320,20 +1353,10 @@
       window.open(num ? `https://wa.me/${num}?text=${encodeURIComponent(txt)}` : `https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener");
     }
 
-    function sendInvoiceTextWaById(orderId) {
-      const o = (clientData?.orders || []).find(x => String(x.id) === String(orderId));
-      if (o) sendInvoiceTextWa(o);
-    }
-
     function sendWaDone(o) {
       const msg = `Halo ${o.customerName}, cucian Anda (${o.code} - ${clientData.tenant.laundryName}) sudah selesai dan sudah dapat diambil.`;
       const num = cleanPhone(o.customerPhone);
       window.open(num ? `https://wa.me/${num}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
-    }
-
-    function sendWaDoneById(orderId) {
-      const o = (clientData?.orders || []).find(x => String(x.id) === String(orderId));
-      if (o) sendWaDone(o);
     }
 
     function renderNotaCanvas(o, done) {
@@ -1398,16 +1421,12 @@
       document.getElementById("notaModal").classList.add("open");
     }
 
-    function openNotaModalById(orderId, mode = "FULL") {
-      const o = (clientData?.orders || []).find(x => String(x.id) === String(orderId));
-      if (o) openNotaModal(o, mode);
-    }
-
     function closeNota() {
       document.getElementById("notaModal").classList.remove("open");
     }
 
     function renderRekap() {
+      initListDelegates();
       if (!clientData) return;
       const q = document.getElementById("rekapSearch").value.trim().toLowerCase();
       const box = document.getElementById("rekapList");
@@ -1442,10 +1461,10 @@
               ${badge}
             </div>
             <div class="rekap-actions">
-              <button type="button" class="xs" onclick="openNotaModalById('${o.id}', 'FULL')">Nota</button>
-              <button type="button" class="xs warn" onclick="sendInvoiceTextWaById('${o.id}')">WA Faktur</button>
-              <button type="button" class="xs" style="background:#dcfce7; border-color:#86efac; color:#166534;" onclick="sendWaDoneById('${o.id}')">WA Selesai</button>
-              <button type="button" class="primary xs" onclick="confirmHandover(${o.id})">Serahkan</button>
+              <button type="button" class="xs" data-act="nota" data-id="${esc(o.id)}">Nota</button>
+              <button type="button" class="xs warn" data-act="wa-faktur" data-id="${esc(o.id)}">WA Faktur</button>
+              <button type="button" class="xs done-wa" data-act="wa-selesai" data-id="${esc(o.id)}">WA Selesai</button>
+              <button type="button" class="primary xs" data-act="serahkan" data-id="${esc(o.id)}">Serahkan</button>
             </div>
           </div>
         `;
@@ -1534,6 +1553,7 @@
     }
 
     function renderHistory() {
+      initListDelegates();
       const box = document.getElementById("historyList");
       const done = (clientData?.orders || []).filter(o => o.status === "SELESAI");
       box.innerHTML = done.length
@@ -1543,7 +1563,7 @@
               <strong>${esc(o.customerName)}</strong>
               <span class="muted">${esc(o.code)} • ${rp(o.total)}</span>
             </div>
-            <button type="button" class="xs" onclick="openNotaModalById('${o.id}', 'VIEW_ONLY')">Nota</button>
+            <button type="button" class="xs" data-act="nota-hist" data-id="${esc(o.id)}">Nota</button>
           </div>
         `).join("")
         : '<p class="muted">Belum ada riwayat cucian.</p>';
