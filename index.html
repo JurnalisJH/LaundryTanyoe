@@ -35,7 +35,7 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--ink);
-      line-height: 1.45;
+      line-height: 1.4;
     }
 
     .login-wrap {
@@ -103,7 +103,7 @@
 
     .app-shell {
       min-height: 100vh;
-      padding-bottom: 76px;
+      padding-bottom: 72px;
     }
 
     header {
@@ -117,7 +117,7 @@
     .hdr-inner {
       max-width: 1040px;
       margin: 0 auto;
-      padding: 10px 12px;
+      padding: 9px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -215,7 +215,8 @@
     button.sa-btn { background: var(--sa); border-color: var(--sa); color: #fff; }
     button.warn { background: var(--warn-bg); border-color: #fcd34d; color: var(--warn-ink); }
     button.danger { background: var(--danger-bg); border-color: #fca5a5; color: var(--danger-ink); }
-    button.sm { padding: 6px 9px; font-size: 0.77rem; }
+    button.sm { padding: 5px 8px; font-size: 0.75rem; }
+    button.xs { padding: 4px 7px; font-size: 0.72rem; }
 
     .pay-btn-group {
       display: grid;
@@ -359,20 +360,40 @@
     .kpi small { color: var(--muted); font-size: 0.72rem; display: block; }
     .kpi strong { color: var(--owner); font-size: 1rem; }
 
-    /* Kartu Rekap Cucian kompak: tombol aksi di bagian atas agar hemat scroll */
+    /* Baris Rekap Cucian ultra-kompak: info + 4 tombol dalam 1 baris */
+    .rekap-row {
+      border-bottom: 1px solid var(--line);
+      padding: 7px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .rekap-row:last-child { border-bottom: none; }
+
+    .rekap-info {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+    }
+
+    .rekap-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
     .rekap-card {
       border: 1px solid var(--line);
       border-radius: 10px;
-      padding: 9px 10px;
+      padding: 8px 10px;
       margin-bottom: 8px;
       background: #fff;
-    }
-
-    .rekap-top-actions {
-      display: flex;
-      gap: 5px;
-      flex-wrap: wrap;
-      margin-bottom: 6px;
     }
 
     .announcement-box {
@@ -386,9 +407,9 @@
 
     .badge {
       display: inline-block;
-      padding: 2px 7px;
+      padding: 1px 6px;
       border-radius: 999px;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
     }
 
@@ -401,7 +422,7 @@
     th, td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
     th { color: var(--muted); font-size: 0.71rem; text-transform: uppercase; }
 
-    .muted { color: var(--muted); font-size: 0.78rem; }
+    .muted { color: var(--muted); font-size: 0.77rem; }
     .hidden { display: none !important; }
 
     .bottom-nav {
@@ -448,19 +469,21 @@
       border-radius: 12px;
       max-width: 440px;
       width: 100%;
-      max-height: 90vh;
+      max-height: 92vh;
       overflow-y: auto;
       padding: 14px;
     }
 
-    .nota-box {
-      border: 1px dashed #334155;
-      padding: 10px;
-      background: #fff;
-      font-family: "Courier New", Courier, monospace;
-      font-size: 12px;
-      color: #000;
-      margin: 8px 0;
+    .nota-png-preview {
+      display: block;
+      max-width: 100%;
+      margin: 8px auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .thermal-print-only {
+      display: none;
     }
 
     .qris-thumb {
@@ -470,6 +493,23 @@
       border-radius: 8px;
       display: block;
       margin: 6px auto;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #thermalPrintArea, #thermalPrintArea * { visibility: visible; }
+      #thermalPrintArea {
+        display: block;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 58mm;
+        font-family: "Courier New", Courier, monospace;
+        font-size: 11px;
+        color: #000;
+        background: #fff;
+      }
+      #thermalPrintArea.w80 { width: 80mm; }
     }
   </style>
 </head>
@@ -614,7 +654,7 @@
                 <table><thead><tr><th>Nama</th><th>Order</th><th>Total</th></tr></thead><tbody id="tblTopCust"></tbody></table>
               </div>
               <div>
-                <h3>Missed Customer (&ge; 14 Hari)</h3>
+                <h3>Missed Customer (≥ 14 Hari)</h3>
                 <table><thead><tr><th>Nama</th><th>Terakhir</th><th>WA</th></tr></thead><tbody id="tblMissedCust"></tbody></table>
               </div>
             </div>
@@ -851,20 +891,29 @@
     </main>
   </div>
 
-  <!-- MODAL NOTA (UNTUK REKAP PNG & RIWAYAT CUCIAN) -->
+  <!-- MODAL FAKTUR PNG (PRINT THERMAL / KIRIM WA TEKS) -->
   <div id="notaModal" class="modal-backdrop" onclick="if(event.target===this) closeNota()">
     <div class="modal-box">
       <div class="row" style="justify-content:space-between; margin-bottom:6px;">
-        <h3 style="margin:0;">Nota</h3>
+        <h3 style="margin:0;">Faktur Cucian</h3>
         <button type="button" class="sm" onclick="closeNota()">Tutup</button>
       </div>
       <div class="row" id="notaActionBar" style="margin-bottom:8px;">
-        <button type="button" class="primary sm" id="btnDownloadNotaPng">Unduh Nota PNG</button>
+        <select id="thermalPaperSize" style="max-width:118px; padding:5px;" onchange="syncThermalWidth()">
+          <option value="w58">58mm</option>
+          <option value="w80">80mm</option>
+        </select>
+        <button type="button" class="primary sm" id="btnPrintThermal" onclick="window.print()">Print Thermal</button>
+        <button type="button" class="warn sm" id="btnSendWaText">Kirim WA</button>
+        <button type="button" class="sm" id="btnDownloadNotaPng">Unduh PNG</button>
       </div>
-      <div id="notaSheet" class="nota-box"></div>
+      <img id="notaPngImg" class="nota-png-preview" alt="Faktur PNG" />
       <div id="notaPhotoBox"></div>
     </div>
   </div>
+
+  <!-- AREA KHUSUS CETAK THERMAL -->
+  <div id="thermalPrintArea" class="thermal-print-only"></div>
 
   <script>
     const API_ENDPOINT = "/api/rpc";
@@ -878,8 +927,7 @@
     let lines = [];
     let dropPhoto = "";
     let subProofPhoto = "";
-    let modalOrder = null;
-    let allowPngDownloadInModal = true;
+    let currentNotaDataUrl = "";
 
     async function callRpc(action, payload = {}) {
       const res = await fetch(API_ENDPOINT, {
@@ -896,10 +944,10 @@
 
     function esc(s) {
       return String(s || "")
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
+        .replaceAll("&", "&")
+        .replaceAll("<", "<")
+        .replaceAll(">", ">")
+        .replaceAll('"', """);
     }
 
     function updateClock() {
@@ -912,7 +960,6 @@
     }
     setInterval(updateClock, 15000);
 
-    // Muat sesi tersimpan di HP agar tidak perlu login terus-menerus
     window.addEventListener("DOMContentLoaded", async () => {
       try {
         const raw = localStorage.getItem(SESSION_KEY);
@@ -1217,7 +1264,8 @@
         await reloadClientBundle();
         resetForm();
         const created = (clientData.orders || []).find(o => o.id === res.order_id);
-        if (created) sendInvoiceTextWa(created);
+        // Tampilkan faktur PNG beserta opsi Print Thermal atau Kirim WA (teks)
+        if (created) openNotaModal(created, "FULL");
       } finally {
         btn.disabled = false;
         btn.textContent = "Simpan & Buat Faktur";
@@ -1244,7 +1292,6 @@
       return d;
     }
 
-    // Format teks faktur yang dikirim ke WA pelanggan
     function buildInvoiceText(o) {
       const due = Math.max(0, o.total - o.paidAmount);
       const showPay = o.payStatus === "DP" || o.payStatus === "BELUM_LUNAS";
@@ -1252,7 +1299,7 @@
         ? o.items.map(i => `${i.name} (${i.qty} ${i.unit}) = ${rp(i.qty * i.price)}`)
         : ["-"];
 
-      const rows = [
+      return [
         clientData.tenant.laundryName,
         `No ${o.code} - ${o.customerName}`,
         `Masuk: ${(o.dropAt || "").replace("T", " ")}`,
@@ -1266,8 +1313,7 @@
         `Dibayar: ${rp(o.paidAmount)} (${o.payStatus})`,
         ...(due > 0 ? [`Sisa: ${rp(due)}`] : []),
         ...(showPay && clientData.tenant.bankInfo ? [`Rekening: ${clientData.tenant.bankInfo}`] : [])
-      ];
-      return rows.join("\n");
+      ].join("\n");
     }
 
     function sendInvoiceTextWa(o) {
@@ -1282,42 +1328,74 @@
       window.open(num ? `https://wa.me/${num}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
     }
 
-    function openNota(order, allowPng = true) {
-      modalOrder = order;
-      allowPngDownloadInModal = allowPng;
-      document.getElementById("btnDownloadNotaPng").classList.toggle("hidden", !allowPng);
-      const txt = buildInvoiceText(order);
-      document.getElementById("notaSheet").innerHTML = `<pre style="margin:0; white-space:pre-wrap; font:inherit;">${esc(txt)}</pre>`;
-      document.getElementById("notaPhotoBox").innerHTML = order.photo
-        ? `<img src="${order.photo}" class="photo-preview" style="display:block;" alt="Foto cucian" />`
-        : "";
-      document.getElementById("btnDownloadNotaPng").onclick = () => downloadNotaPng(order);
-      document.getElementById("notaModal").classList.add("open");
-    }
-
-    function closeNota() {
-      document.getElementById("notaModal").classList.remove("open");
-      modalOrder = null;
-    }
-
-    // Nota PNG untuk rekap / arsip
-    function downloadNotaPng(o) {
+    function renderNotaCanvas(o, done) {
       const txtLines = buildInvoiceText(o).split("\n");
+      const showPay = o.payStatus === "DP" || o.payStatus === "BELUM_LUNAS";
+      const hasQris = showPay && Boolean(clientData.tenant.qrisImage);
+      const w = 420;
       const canvas = document.createElement("canvas");
-      canvas.width = 420;
-      canvas.height = 44 + txtLines.length * 22;
+      canvas.width = w;
+      canvas.height = 44 + txtLines.length * 22 + (hasQris ? 155 : 10);
       const ctx = canvas.getContext("2d");
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "#111827";
       ctx.font = "14px monospace";
       txtLines.forEach((line, idx) => ctx.fillText(line, 16, 28 + idx * 22));
-      const a = document.createElement("a");
-      a.href = canvas.toDataURL("image/png");
-      a.download = `Nota-${o.code}.png`;
-      a.click();
+
+      if (hasQris) {
+        const qImg = new Image();
+        qImg.onload = () => {
+          ctx.drawImage(qImg, (w - 130) / 2, 32 + txtLines.length * 22, 130, 130);
+          done(canvas.toDataURL("image/png"));
+        };
+        qImg.onerror = () => done(canvas.toDataURL("image/png"));
+        qImg.src = clientData.tenant.qrisImage;
+      } else {
+        done(canvas.toDataURL("image/png"));
+      }
     }
 
+    function syncThermalWidth() {
+      const sz = document.getElementById("thermalPaperSize").value;
+      document.getElementById("thermalPrintArea").className = "thermal-print-only " + sz;
+    }
+
+    // mode: "FULL" (Print Thermal + Kirim WA + Unduh PNG) | "VIEW_ONLY" (Riwayat: hanya tampilan nota)
+    function openNotaModal(order, mode = "FULL") {
+      const isFull = mode === "FULL";
+      document.getElementById("notaActionBar").classList.toggle("hidden", !isFull);
+
+      const txt = buildInvoiceText(order);
+      document.getElementById("thermalPrintArea").innerHTML = `<pre style="margin:0; white-space:pre-wrap;">${esc(txt)}</pre>`;
+      syncThermalWidth();
+
+      renderNotaCanvas(order, (dataUrl) => {
+        currentNotaDataUrl = dataUrl;
+        document.getElementById("notaPngImg").src = dataUrl;
+      });
+
+      document.getElementById("notaPhotoBox").innerHTML = order.photo
+        ? `<img src="${order.photo}" class="photo-preview" style="display:block; margin:6px auto;" alt="Foto cucian" />`
+        : "";
+
+      document.getElementById("btnSendWaText").onclick = () => sendInvoiceTextWa(order);
+      document.getElementById("btnDownloadNotaPng").onclick = () => {
+        if (!currentNotaDataUrl) return;
+        const a = document.createElement("a");
+        a.href = currentNotaDataUrl;
+        a.download = `Nota-${order.code}.png`;
+        a.click();
+      };
+
+      document.getElementById("notaModal").classList.add("open");
+    }
+
+    function closeNota() {
+      document.getElementById("notaModal").classList.remove("open");
+    }
+
+    // Rekap Cucian: Nama, INV, Status Bayar & 4 Tombol dalam 1 baris
     function renderRekap() {
       if (!clientData) return;
       const q = document.getElementById("rekapSearch").value.trim().toLowerCase();
@@ -1333,29 +1411,27 @@
         return;
       }
 
-      // Tombol Nota/WA, WA Selesai, dan Serahkan diletakkan di bagian atas agar hemat scroll
       box.innerHTML = list.map(o => {
         const due = Math.max(0, o.total - o.paidAmount);
         const badge = o.payStatus === "LUNAS"
           ? `<span class="badge ok">LUNAS</span>`
           : o.payStatus === "DP"
-            ? `<span class="badge dp">DP (Sisa ${rp(due)})</span>`
-            : `<span class="badge unpaid">BELUM LUNAS (${rp(due)})</span>`;
-        const itemTxt = (o.items || []).map(i => `${esc(i.name)} ${i.qty}${esc(i.unit)}`).join(", ") || "-";
+            ? `<span class="badge dp">DP ${rp(due)}</span>`
+            : `<span class="badge unpaid">BELUM LUNAS</span>`;
 
         return `
-          <div class="rekap-card">
-            <div class="rekap-top-actions">
-              <button type="button" class="sm" onclick='openNota(${JSON.stringify(o)}, true)'>Nota</button>
-              <button type="button" class="sm warn" onclick='sendInvoiceTextWa(${JSON.stringify(o)})'>WA Faktur</button>
-              <button type="button" class="sm" style="background:#dcfce7; border-color:#86efac; color:#166534;" onclick='sendWaDone(${JSON.stringify(o)})'>WA Selesai</button>
-              <button type="button" class="primary sm" onclick="confirmHandover(${o.id})">Serahkan</button>
-            </div>
-            <div class="row" style="justify-content:space-between;">
-              <div><strong>${esc(o.code)}</strong> • <strong>${esc(o.customerName)}</strong> <span class="muted">${esc(o.customerPhone || "-")}</span></div>
+          <div class="rekap-row">
+            <div class="rekap-info">
+              <strong>${esc(o.customerName)}</strong>
+              <span class="muted">${esc(o.code)}</span>
               ${badge}
             </div>
-            <div class="muted">${esc(itemTxt)} • <strong>${rp(o.total)}</strong> • Masuk ${esc((o.dropAt || "").slice(0, 16).replace("T", " "))}</div>
+            <div class="rekap-actions">
+              <button type="button" class="xs" onclick='openNotaModal(${JSON.stringify(o)}, "FULL")'>Nota</button>
+              <button type="button" class="xs warn" onclick='sendInvoiceTextWa(${JSON.stringify(o)})'>WA Faktur</button>
+              <button type="button" class="xs" style="background:#dcfce7; border-color:#86efac; color:#166534;" onclick='sendWaDone(${JSON.stringify(o)})'>WA Selesai</button>
+              <button type="button" class="primary xs" onclick="confirmHandover(${o.id})">Serahkan</button>
+            </div>
           </div>
         `;
       }).join("");
@@ -1442,18 +1518,18 @@
       window.open(num ? `https://wa.me/${num}${msg ? `?text=${encodeURIComponent(msg)}` : ""}` : `https://wa.me/${msg ? `?text=${encodeURIComponent(msg)}` : ""}`, "_blank", "noopener");
     }
 
-    // Riwayat Cucian: hanya tombol Nota saja
+    // Riwayat Cucian: hanya tampilan Nota saja (tanpa WA dan tanpa print)
     function renderHistory() {
       const box = document.getElementById("historyList");
       const done = (clientData.orders || []).filter(o => o.status === "SELESAI");
       box.innerHTML = done.length
         ? done.map(o => `
-          <div class="rekap-card">
-            <div class="row" style="justify-content:space-between;">
-              <div><strong>${esc(o.code)}</strong> • <strong>${esc(o.customerName)}</strong></div>
-              <button type="button" class="sm" onclick='openNota(${JSON.stringify(o)}, true)'>Nota</button>
+          <div class="rekap-row">
+            <div class="rekap-info">
+              <strong>${esc(o.customerName)}</strong>
+              <span class="muted">${esc(o.code)} • ${rp(o.total)}</span>
             </div>
-            <div class="muted">Masuk ${esc((o.dropAt || "").slice(0, 16).replace("T", " "))} • Selesai ${esc((o.completedAt || "-").slice(0, 16).replace("T", " "))} • <strong>${rp(o.total)}</strong></div>
+            <button type="button" class="xs" onclick='openNotaModal(${JSON.stringify(o)}, "VIEW_ONLY")'>Nota</button>
           </div>
         `).join("")
         : `<p class="muted">Belum ada riwayat cucian.</p>`;
@@ -1527,11 +1603,12 @@
       document.getElementById("subBankIdea").textContent = sub.subBankInfo || "-";
 
       document.getElementById("subPlanCatalog").innerHTML = plans.length
-        ? "<strong>Daftar Paket:</strong> " + plans.map(p => `${esc(p.name)} (${rp(p.price)} / ${p.days}h)`).join(" • ")
-        : "";
+        ? "<strong>Pilihan Paket:</strong> " + plans.map(p => `${esc(p.name)} (${rp(p.price)} / ${p.days}h)`).join(" • ")
+        : "<span class='muted'>Belum ada paket tersedia.</span>";
 
-      document.getElementById("reqSubPlan").innerHTML = plans
-        .map(p => `<option value="${p.id}">${esc(p.name)} — ${rp(p.price)} (${p.days} hari)</option>`).join("");
+      document.getElementById("reqSubPlan").innerHTML = plans.length
+        ? plans.map(p => `<option value="${p.id}">${esc(p.name)} — ${rp(p.price)} (${p.days} hari)</option>`).join("")
+        : `<option value="">-- Paket belum tersedia --</option>`;
 
       document.getElementById("subQrisBox").innerHTML = sub.subQrisImage
         ? `<img src="${sub.subQrisImage}" class="qris-thumb" alt="QRIS IDEA" />`
@@ -1555,6 +1632,7 @@
 
     async function submitSubRequest() {
       const planId = Number(document.getElementById("reqSubPlan").value);
+      if (!planId) return alert("Pilih paket langganan terlebih dahulu.");
       const notes = document.getElementById("reqSubNotes").value.trim();
       const res = await callRpc("tenant_req_sub", {
         p_tenant_id: session.tenant_id,
