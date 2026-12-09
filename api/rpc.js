@@ -1,0 +1,62 @@
+// api/rpc.js — Endpoint On-Demand (Zero Polling) Penghubung HTML ke Supabase RPC
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ ok: false, message: "Method not allowed" });
+  }
+
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!supabaseUrl || !serviceKey) {
+    return res.status(500).json({ ok: false, message: "Konfigurasi server Supabase belum lengkap." });
+  }
+
+  const { action, payload = {} } = req.body || {};
+
+  // Whitelist aksi RPC yang diizinkan
+  const rpcMap = {
+    tenant_login: "verify_tenant_login",
+    sa_login: "verify_superadmin_login",
+    tenant_bundle: "tenant_get_bundle",
+    tenant_create_order: "tenant_create_order_multi_item",
+    tenant_handover: "tenant_handover_order",
+    tenant_save_settings: "tenant_save_settings",
+    tenant_save_services: "tenant_save_services",
+    tenant_feedback: "tenant_submit_feedback",
+    sa_dashboard: "sa_get_dashboard",
+    sa_create_client: "sa_create_client_tenant",
+    sa_delete_client: "sa_delete_client_tenant",
+    sa_action: "sa_manage_action"
+  };
+
+  const rpcName = rpcMap[action];
+  if (!rpcName) {
+    return res.status(400).json({ ok: false, message: "Aksi tidak valid." });
+  }
+
+  try {
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/${rpcName}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      return res.status(response.status).json({
+        ok: false,
+        message: data?.message || "Gagal memanggil fungsi database."
+      });
+    }
+
+    // RPC RETURNS TABLE mengembalikan array 1 baris; RPC RETURNS JSONB mengembalikan objek langsung
+    const result = Array.isArray(data) ? data[0] : data;
+    return res.status(200).json(result || { ok: false, message: "Respons kosong dari database." });
+  } catch (err) {
+    return res.status(500).json({ ok: false, message: err.message || "Kesalahan koneksi server." });
+  }
+}
