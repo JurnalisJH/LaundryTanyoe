@@ -13,8 +13,8 @@ export default async function handler(req, res) {
 
   const { action, payload = {} } = req.body || {};
 
-  // Whitelist aksi RPC yang diizinkan
   const rpcMap = {
+    unified_login: "verify_unified_login",
     tenant_login: "verify_tenant_login",
     sa_login: "verify_superadmin_login",
     tenant_bundle: "tenant_get_bundle",
@@ -23,10 +23,12 @@ export default async function handler(req, res) {
     tenant_save_settings: "tenant_save_settings",
     tenant_save_services: "tenant_save_services",
     tenant_feedback: "tenant_submit_feedback",
+    tenant_req_sub: "tenant_request_subscription",
     sa_dashboard: "sa_get_dashboard",
     sa_create_client: "sa_create_client_tenant",
     sa_delete_client: "sa_delete_client_tenant",
-    sa_action: "sa_manage_action"
+    sa_action: "sa_manage_action",
+    sa_approve_sub: "sa_approve_subscription_request"
   };
 
   const rpcName = rpcMap[action];
@@ -53,7 +55,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // RPC RETURNS TABLE mengembalikan array 1 baris; RPC RETURNS JSONB mengembalikan objek langsung
     const result = Array.isArray(data) ? data[0] : data;
     return res.status(200).json(result || { ok: false, message: "Respons kosong dari database." });
   } catch (err) {
