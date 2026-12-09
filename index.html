@@ -934,12 +934,17 @@
     }
 
     function esc(s) {
+      const AMP = String.fromCharCode(38);
+      const LT = String.fromCharCode(60);
+      const GT = String.fromCharCode(62);
+      const QUOT = String.fromCharCode(34);
+      const APOS = String.fromCharCode(39);
       return String(s || "")
-        .replaceAll("&", "&")
-        .replaceAll("<", "<")
-        .replaceAll(">", ">")
-        .replaceAll('"', """)
-        .replaceAll("'", "'");
+        .replaceAll(AMP, AMP + "amp;")
+        .replaceAll(LT, AMP + "lt;")
+        .replaceAll(GT, AMP + "gt;")
+        .replaceAll(QUOT, AMP + "quot;")
+        .replaceAll(APOS, AMP + "#39;");
     }
 
     function updateClock() {
