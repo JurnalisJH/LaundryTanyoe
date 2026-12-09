@@ -360,7 +360,6 @@
     .kpi small { color: var(--muted); font-size: 0.72rem; display: block; }
     .kpi strong { color: var(--owner); font-size: 1rem; }
 
-    /* Baris Rekap Cucian ultra-kompak: info + 4 tombol dalam 1 baris */
     .rekap-row {
       border-bottom: 1px solid var(--line);
       padding: 7px 2px;
@@ -416,7 +415,6 @@
     .badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
     .badge.dp { background: var(--warn-bg); color: var(--warn-ink); }
     .badge.unpaid { background: var(--danger-bg); color: var(--danger-ink); }
-    .badge.done { background: #e0f2fe; color: #0369a1; }
 
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th, td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -947,7 +945,8 @@
         .replaceAll("&", "&")
         .replaceAll("<", "<")
         .replaceAll(">", ">")
-        .replaceAll('"', """);
+        .replaceAll('"', """)
+        .replaceAll("'", "'");
     }
 
     function updateClock() {
@@ -1135,7 +1134,7 @@
     function renderLines() {
       const el = document.getElementById("linesList");
       if (!lines.length) {
-        el.innerHTML = `<p class="muted">Belum ada item. Tekan <strong>+ Tambah</strong>.</p>`;
+        el.innerHTML = '<p class="muted">Belum ada item. Tekan <strong>+ Tambah</strong>.</p>';
         return;
       }
       el.innerHTML = lines.map(l => `
@@ -1264,7 +1263,6 @@
         await reloadClientBundle();
         resetForm();
         const created = (clientData.orders || []).find(o => o.id === res.order_id);
-        // Tampilkan faktur PNG beserta opsi Print Thermal atau Kirim WA (teks)
         if (created) openNotaModal(created, "FULL");
       } finally {
         btn.disabled = false;
@@ -1293,7 +1291,7 @@
     }
 
     function buildInvoiceText(o) {
-      const due = Math.max(0, o.total - o.paidAmount);
+      const due = Math.max(0, Number(o.total || 0) - Number(o.paidAmount || 0));
       const showPay = o.payStatus === "DP" || o.payStatus === "BELUM_LUNAS";
       const itemLines = (o.items || []).length
         ? o.items.map(i => `${i.name} (${i.qty} ${i.unit}) = ${rp(i.qty * i.price)}`)
@@ -1322,10 +1320,20 @@
       window.open(num ? `https://wa.me/${num}?text=${encodeURIComponent(txt)}` : `https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener");
     }
 
+    function sendInvoiceTextWaById(orderId) {
+      const o = (clientData?.orders || []).find(x => String(x.id) === String(orderId));
+      if (o) sendInvoiceTextWa(o);
+    }
+
     function sendWaDone(o) {
       const msg = `Halo ${o.customerName}, cucian Anda (${o.code} - ${clientData.tenant.laundryName}) sudah selesai dan sudah dapat diambil.`;
       const num = cleanPhone(o.customerPhone);
       window.open(num ? `https://wa.me/${num}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    }
+
+    function sendWaDoneById(orderId) {
+      const o = (clientData?.orders || []).find(x => String(x.id) === String(orderId));
+      if (o) sendWaDone(o);
     }
 
     function renderNotaCanvas(o, done) {
@@ -1361,7 +1369,6 @@
       document.getElementById("thermalPrintArea").className = "thermal-print-only " + sz;
     }
 
-    // mode: "FULL" (Print Thermal + Kirim WA + Unduh PNG) | "VIEW_ONLY" (Riwayat: hanya tampilan nota)
     function openNotaModal(order, mode = "FULL") {
       const isFull = mode === "FULL";
       document.getElementById("notaActionBar").classList.toggle("hidden", !isFull);
@@ -1391,11 +1398,15 @@
       document.getElementById("notaModal").classList.add("open");
     }
 
+    function openNotaModalById(orderId, mode = "FULL") {
+      const o = (clientData?.orders || []).find(x => String(x.id) === String(orderId));
+      if (o) openNotaModal(o, mode);
+    }
+
     function closeNota() {
       document.getElementById("notaModal").classList.remove("open");
     }
 
-    // Rekap Cucian: Nama, INV, Status Bayar & 4 Tombol dalam 1 baris
     function renderRekap() {
       if (!clientData) return;
       const q = document.getElementById("rekapSearch").value.trim().toLowerCase();
@@ -1403,21 +1414,25 @@
       const list = (clientData.orders || []).filter(o => {
         if (o.status !== "REKAP") return false;
         if (!q) return true;
-        return o.code.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || (o.customerPhone || "").toLowerCase().includes(q);
+        return (
+          String(o.code || "").toLowerCase().includes(q) ||
+          String(o.customerName || "").toLowerCase().includes(q) ||
+          String(o.customerPhone || "").toLowerCase().includes(q)
+        );
       });
 
       if (!list.length) {
-        box.innerHTML = `<p class="muted">Belum ada cucian aktif.</p>`;
+        box.innerHTML = '<p class="muted">Belum ada cucian aktif.</p>';
         return;
       }
 
       box.innerHTML = list.map(o => {
-        const due = Math.max(0, o.total - o.paidAmount);
+        const due = Math.max(0, Number(o.total || 0) - Number(o.paidAmount || 0));
         const badge = o.payStatus === "LUNAS"
-          ? `<span class="badge ok">LUNAS</span>`
+          ? '<span class="badge ok">LUNAS</span>'
           : o.payStatus === "DP"
             ? `<span class="badge dp">DP ${rp(due)}</span>`
-            : `<span class="badge unpaid">BELUM LUNAS</span>`;
+            : '<span class="badge unpaid">BELUM LUNAS</span>';
 
         return `
           <div class="rekap-row">
@@ -1427,9 +1442,9 @@
               ${badge}
             </div>
             <div class="rekap-actions">
-              <button type="button" class="xs" onclick='openNotaModal(${JSON.stringify(o)}, "FULL")'>Nota</button>
-              <button type="button" class="xs warn" onclick='sendInvoiceTextWa(${JSON.stringify(o)})'>WA Faktur</button>
-              <button type="button" class="xs" style="background:#dcfce7; border-color:#86efac; color:#166534;" onclick='sendWaDone(${JSON.stringify(o)})'>WA Selesai</button>
+              <button type="button" class="xs" onclick="openNotaModalById('${o.id}', 'FULL')">Nota</button>
+              <button type="button" class="xs warn" onclick="sendInvoiceTextWaById('${o.id}')">WA Faktur</button>
+              <button type="button" class="xs" style="background:#dcfce7; border-color:#86efac; color:#166534;" onclick="sendWaDoneById('${o.id}')">WA Selesai</button>
               <button type="button" class="primary xs" onclick="confirmHandover(${o.id})">Serahkan</button>
             </div>
           </div>
@@ -1473,7 +1488,7 @@
       const top5 = Object.values(cMap).sort((a, b) => b.total - a.total || b.cnt - a.cnt).slice(0, 5);
       document.getElementById("tblTopCust").innerHTML = top5.length
         ? top5.map(c => `<tr><td>${esc(c.name)}</td><td>${c.cnt}x</td><td>${rp(c.total)}</td></tr>`).join("")
-        : `<tr><td colspan="3" class="muted">Belum ada data.</td></tr>`;
+        : '<tr><td colspan="3" class="muted">Belum ada data.</td></tr>';
 
       const nowMs = Date.now();
       const missed = (clientData.customers || []).filter(c => !c.lastDrop || (nowMs - new Date(c.lastDrop).getTime()) / 86400000 >= 14);
@@ -1485,14 +1500,14 @@
             <td><button type="button" class="warn sm" onclick="pingMissed('${esc(c.phone || "")}')">WA</button></td>
           </tr>
         `).join("")
-        : `<tr><td colspan="3" class="muted">Tidak ada missed customer.</td></tr>`;
+        : '<tr><td colspan="3" class="muted">Tidak ada missed customer.</td></tr>';
 
       const pMap = {};
       orders.forEach(o => { if (o.parfum) pMap[o.parfum] = (pMap[o.parfum] || 0) + 1; });
       const topParfum = Object.entries(pMap).sort((a, b) => b[1] - a[1]);
       document.getElementById("tblParfum").innerHTML = topParfum.length
         ? topParfum.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}x</td></tr>`).join("")
-        : `<tr><td colspan="2" class="muted">Belum ada data.</td></tr>`;
+        : '<tr><td colspan="2" class="muted">Belum ada data.</td></tr>';
 
       const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
       const blocks = [[7, "07.00 - 10.00"], [10, "10.00 - 13.00"], [13, "13.00 - 16.00"], [16, "16.00 - 19.00"], [19, "19.00 - 22.00"]];
@@ -1509,7 +1524,7 @@
       const peak = Object.entries(slotMap).sort((a, b) => b[1] - a[1]);
       document.getElementById("tblPeak").innerHTML = peak.length
         ? peak.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}x</td></tr>`).join("")
-        : `<tr><td colspan="2" class="muted">Belum ada data pada 07.00 - 22.00.</td></tr>`;
+        : '<tr><td colspan="2" class="muted">Belum ada data pada 07.00 - 22.00.</td></tr>';
     }
 
     function pingMissed(phone) {
@@ -1518,10 +1533,9 @@
       window.open(num ? `https://wa.me/${num}${msg ? `?text=${encodeURIComponent(msg)}` : ""}` : `https://wa.me/${msg ? `?text=${encodeURIComponent(msg)}` : ""}`, "_blank", "noopener");
     }
 
-    // Riwayat Cucian: hanya tampilan Nota saja (tanpa WA dan tanpa print)
     function renderHistory() {
       const box = document.getElementById("historyList");
-      const done = (clientData.orders || []).filter(o => o.status === "SELESAI");
+      const done = (clientData?.orders || []).filter(o => o.status === "SELESAI");
       box.innerHTML = done.length
         ? done.map(o => `
           <div class="rekap-row">
@@ -1529,10 +1543,10 @@
               <strong>${esc(o.customerName)}</strong>
               <span class="muted">${esc(o.code)} • ${rp(o.total)}</span>
             </div>
-            <button type="button" class="xs" onclick='openNotaModal(${JSON.stringify(o)}, "VIEW_ONLY")'>Nota</button>
+            <button type="button" class="xs" onclick="openNotaModalById('${o.id}', 'VIEW_ONLY')">Nota</button>
           </div>
         `).join("")
-        : `<p class="muted">Belum ada riwayat cucian.</p>`;
+        : '<p class="muted">Belum ada riwayat cucian.</p>';
     }
 
     function loadSettingsForm() {
@@ -1604,11 +1618,11 @@
 
       document.getElementById("subPlanCatalog").innerHTML = plans.length
         ? "<strong>Pilihan Paket:</strong> " + plans.map(p => `${esc(p.name)} (${rp(p.price)} / ${p.days}h)`).join(" • ")
-        : "<span class='muted'>Belum ada paket tersedia.</span>";
+        : '<span class="muted">Belum ada paket tersedia.</span>';
 
       document.getElementById("reqSubPlan").innerHTML = plans.length
         ? plans.map(p => `<option value="${p.id}">${esc(p.name)} — ${rp(p.price)} (${p.days} hari)</option>`).join("")
-        : `<option value="">-- Paket belum tersedia --</option>`;
+        : '<option value="">-- Paket belum tersedia --</option>';
 
       document.getElementById("subQrisBox").innerHTML = sub.subQrisImage
         ? `<img src="${sub.subQrisImage}" class="qris-thumb" alt="QRIS IDEA" />`
@@ -1707,7 +1721,7 @@
             ${r.proofImage ? `<img src="${r.proofImage}" class="photo-preview" style="display:block;" alt="Bukti bayar" />` : ""}
           </div>
         `).join("")
-        : `<p class="muted">Tidak ada request langganan pending.</p>`;
+        : '<p class="muted">Tidak ada request langganan pending.</p>';
 
       const plans = saData.plans || [];
       document.getElementById("saClientsBody").innerHTML = (saData.tenants || []).map(t => `
@@ -1813,7 +1827,7 @@
     }
 
     function renderSaBroadcast() {
-      document.getElementById("saBcTarget").innerHTML = `<option value="">Semua Client</option>` +
+      document.getElementById("saBcTarget").innerHTML = '<option value="">Semua Client</option>' +
         (saData.tenants || []).map(t => `<option value="${t.id}">${esc(t.laundryName)}</option>`).join("");
       document.getElementById("saBcHistory").innerHTML = (saData.broadcasts || []).map(b => `
         <div class="rekap-card">
@@ -1828,7 +1842,7 @@
           <p style="margin:4px 0;">${esc(f.message)}</p>
           ${f.status === "BARU" ? `<button type="button" class="sa-btn sm" onclick="saResolveFb('${f.id}')">Tandai Selesai</button>` : ""}
         </div>
-      `).join("") || `<p class="muted">Belum ada masukan.</p>`;
+      `).join("") || '<p class="muted">Belum ada masukan.</p>';
     }
 
     async function saSendBroadcast() {
