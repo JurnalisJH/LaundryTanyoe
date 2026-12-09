@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LaundryTanyoe — Platform POS Laundry</title>
+  <style>
+    :root {
+      --bg: #f3f6f9;
+      --card: #ffffff;
+      --ink: #14202b;
+      --muted: #5c6b7a;
+      --line: #dbe2e8;
+
+      --tab-dropoff: #0f766e;
+      --tab-dropoff-soft: #e6f4f1;
+      --tab-rekap: #b45309;
+      --tab-rekap-soft: #fef3c7;
+      --tab-owner: #4338ca;
+      --tab-owner-soft: #e0e7ff;
+      --sa-primary: #1e3a8a;
+
+      --ok-bg: #dcfce7;
+      --ok-ink: #166534;
+      --warn-bg: #fef3c7;
+      --warn-ink: #92400e;
+      --danger-bg: #fee2e2;
+      --danger-ink: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .role-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .role-btn {
+      padding: 9px;
+      border: 1.5px solid var(--line);
+      border-radius: 9px;
+      background: #fff;
+      font-weight: 700;
+      font-size: 0.84rem;
+    }
+
+    .role-btn.active {
+      background: var(--tab-dropoff-soft);
+      border-color: var(--tab-dropoff);
+      color: var(--tab-dropoff);
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      padding-bottom: 78px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hdr-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hdr-title h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      line-height: 1.2;
+    }
+
+    .hdr-clock {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    main {
+      max-width: 1060px;
+      margin: 12px auto 0;
+      padding: 0 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 780px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card h2, .card h3 {
+      margin: 0 0 10px;
+      font-size: 0.98rem;
+    }
+
+    .field {
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      font: inherit;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .grow { flex: 1 1 140px; }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      padding: 9px 12px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      touch-action: manipulation;
+    }
+
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.primary { background: var(--tab-dropoff); border-color: var(--tab-dropoff); color: #fff; }
+    button.indigo { background: var(--tab-owner); border-color: var(--tab-owner); color: #fff; }
+    button.sa-btn { background: var(--sa-primary); border-color: var(--sa-primary); color: #fff; }
+    button.warn { background: var(--warn-bg); border-color: #fcd34d; color: var(--warn-ink); }
+    button.danger { background: var(--danger-bg); border-color: #fca5a5; color: var(--danger-ink); }
+    button.sm { padding: 6px 10px; font-size: 0.79rem; }
+
+    .pay-btn-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .pay-btn {
+      padding: 10px 6px;
+      text-align: center;
+      border: 1.5px solid var(--line);
+      border-radius: 9px;
+      background: #fff;
+      font-weight: 700;
+      font-size: 0.84rem;
+    }
+
+    .pay-btn.active {
+      background: var(--tab-dropoff-soft);
+      border-color: var(--tab-dropoff);
+      color: var(--tab-dropoff);
+    }
+
+    .suggestions {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      background: #fff;
+      border: 1px solid var(--tab-dropoff);
+      border-radius: 9px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+      z-index: 40;
+      max-height: 210px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .suggestions.open { display: block; }
+
+    .suggestion-item {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover { background: var(--tab-dropoff-soft); }
+
+    .line-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #fafcfd;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .qty-box { display: flex; align-items: center; gap: 6px; }
+    .qty-box input { width: 72px; padding: 7px 8px; text-align: center; }
+
+    .photo-preview {
+      margin-top: 8px;
+      max-width: 165px;
+      max-height: 125px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      display: none;
+      object-fit: cover;
+    }
+
+    .summary-box {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .sum-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 0.88rem;
+    }
+
+    .subtabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+
+    .subtabs button {
+      white-space: nowrap;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+    }
+
+    .subtabs button.active {
+      background: var(--tab-owner);
+      border-color: var(--tab-owner);
+      color: #fff;
+    }
+
+    .subtabs.sa button.active {
+      background: var(--sa-primary);
+      border-color: var(--sa-primary);
+      color: #fff;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .kpis { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .kpi {
+      background: var(--tab-owner-soft);
+      border: 1px solid #c7d2fe;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .kpi small { color: var(--muted); font-size: 0.75rem; display: block; }
+    .kpi strong { color: var(--tab-owner); font-size: 1.05rem; }
+
+    .order-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+
+    .announcement-box {
+      background: #eef2ff;
+      border-left: 4px solid var(--tab-owner);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+
+    .badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .badge.dp { background: var(--warn-bg); color: var(--warn-ink); }
+    .badge.unpaid { background: var(--danger-bg); color: var(--danger-ink); }
+    .badge.done { background: #e0f2fe; color: #0369a1; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 7px 5px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-size: 0.73rem; text-transform: uppercase; }
+
+    .muted { color: var(--muted); font-size: 0.8rem; }
+    .hidden { display: none !important; }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--card);
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 30;
+    }
+
+    .bottom-nav button {
+      border: none;
+      border-radius: 0;
+      padding: 11px 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #fff;
+      color: var(--muted);
+    }
+
+    #navDropoff.active { background: var(--tab-dropoff-soft); color: var(--tab-dropoff); border-top: 3px solid var(--tab-dropoff); }
+    #navRekap.active { background: var(--tab-rekap-soft); color: var(--tab-rekap); border-top: 3px solid var(--tab-rekap); }
+    #navOwner.active { background: var(--tab-owner-soft); color: var(--tab-owner); border-top: 3px solid var(--tab-owner); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 500px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .thermal-sheet {
+      border: 1px dashed #334155;
+      padding: 10px;
+      background: #fff;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 12px;
+      color: #000;
+      margin: 10px auto;
+    }
+
+    .thermal-sheet.w58 { max-width: 240px; }
+    .thermal-sheet.w80 { max-width: 320px; }
+
+    .qris-thumb {
+      max-width: 145px;
+      max-height: 145px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      display: block;
+      margin: 6px auto;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { position: fixed; left: 0; top: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN TERPADU (TANPA USERNAME/PASSWORD TERTULIS DI HTML) -->
+  <section id="loginScreen" class="login-wrap">
+    <div class="login-card">
+      <h2 style="color:var(--tab-dropoff); margin-bottom:4px;">LaundryTanyoe</h2>
+      <p class="muted" style="margin-top:0;">Masuk menggunakan akun yang terdaftar di sistem IDEA.</p>
+
+      <div class="role-switch">
+        <button type="button" id="roleClientBtn" class="role-btn active" onclick="setLoginRole('CLIENT')">Client Laundry</button>
+        <button type="button" id="roleSaBtn" class="role-btn" onclick="setLoginRole('SA')">Super Admin IDEA</button>
+      </div>
+
+      <div class="field">
+        <label for="loginUsername">Username</label>
+        <input id="loginUsername" type="text" autocomplete="username" onkeydown="if(event.key==='Enter') handleLogin()" />
+      </div>
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter') handleLogin()" />
+      </div>
+      <button type="button" id="btnLoginSubmit" class="primary" style="width:100%;" onclick="handleLogin()">Masuk</button>
+    </div>
+  </section>
+
+  <!-- ==================== PORTAL CLIENT LAUNDRY ==================== -->
+  <div id="clientShell" class="app-shell hidden">
+    <header>
+      <div class="hdr-inner">
+        <div class="hdr-title">
+          <h1 id="hdrLaundryName" style="color:var(--tab-dropoff);">LaundryTanyoe</h1>
+          <div id="hdrClock" class="hdr-clock">Memuat waktu...</div>
+        </div>
+        <div class="row">
+          <button type="button" class="sm" onclick="reloadClientBundle()">Muat Ulang</button>
+          <button type="button" class="sm" onclick="logoutAll()">Keluar</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- TAB UTAMA 1: DROP-OFF -->
+      <section id="pageDropoff">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Data Pelanggan</h2>
+            <div class="field">
+              <label for="custName">Nama Pelanggan (ketik untuk cari pelanggan lama)</label>
+              <input id="custName" type="text" placeholder="Ketik nama atau HP..." autocomplete="off" oninput="onCustomerTyping()" onfocus="onCustomerTyping()" />
+              <div id="custSuggestions" class="suggestions"></div>
+            </div>
+
+            <div class="field">
+              <label for="custPhone">No. WhatsApp / HP</label>
+              <input id="custPhone" type="tel" placeholder="0812xxxxxxxx" />
+            </div>
+
+            <div class="field">
+              <label for="parfumSelect">Jenis Parfum</label>
+              <select id="parfumSelect"></select>
+            </div>
+
+            <div class="field">
+              <label for="photoInput">Foto Cucian Saat Drop-Off</label>
+              <input id="photoInput" type="file" accept="image/*" capture="environment" onchange="handlePhoto(event)" />
+              <img id="photoPreview" class="photo-preview" alt="Foto drop-off" />
+            </div>
+
+            <div class="field">
+              <label for="notesInput">Catatan Khusus</label>
+              <input id="notesInput" type="text" placeholder="Contoh: noda kerah, bungkus terpisah" />
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Item Cucian</h2>
+            <div class="row" style="margin-bottom:10px;">
+              <select id="servicePicker" class="grow"></select>
+              <button type="button" class="primary sm" onclick="addLine()">+ Tambah</button>
+            </div>
+
+            <div id="linesList"></div>
+
+            <label style="margin-top:10px;">Status Pembayaran</label>
+            <div class="pay-btn-group">
+              <button type="button" id="btnPayLunas" class="pay-btn active" onclick="setPayStatus('LUNAS')">Lunas</button>
+              <button type="button" id="btnPayDp" class="pay-btn" onclick="setPayStatus('DP')">DP</button>
+              <button type="button" id="btnPayUnpaid" class="pay-btn" onclick="setPayStatus('BELUM_LUNAS')">Belum Lunas</button>
+            </div>
+
+            <div id="dpInputBox" class="field hidden">
+              <label for="dpInput">Nominal DP (Rp)</label>
+              <input id="dpInput" type="number" min="0" step="1000" value="0" oninput="renderCalc()" />
+            </div>
+
+            <div class="summary-box">
+              <div class="sum-line"><span>Total Tagihan</span><strong id="sumTotal">Rp 0</strong></div>
+              <div class="sum-line"><span class="muted">Dibayar Saat Ini</span><span id="sumPaid">Rp 0</span></div>
+              <div class="sum-line"><span><strong>Sisa Tagihan</strong></span><strong id="sumDue" style="color:var(--danger-ink);">Rp 0</strong></div>
+              <div class="sum-line"><span class="muted">Est. Selesai</span><span id="sumEst" class="muted">-</span></div>
+            </div>
+
+            <div class="row">
+              <button type="button" id="btnSaveOrder" class="primary grow" onclick="saveOrder()">Simpan & Buat Faktur</button>
+              <button type="button" onclick="resetForm()">Reset</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB UTAMA 2: REKAP CUCIAN -->
+      <section id="pageRekap" class="hidden">
+        <div class="card">
+          <h2 style="color:var(--tab-rekap);">Rekap Cucian (Dalam Proses & Siap Diambil)</h2>
+          <p class="muted" style="margin-top:-4px;">Cocokkan nama/WA pelanggan dengan faktur di bungkusan bersih. Tekan <strong>Serahkan</strong> untuk memindahkan ke Riwayat Cucian.</p>
+          <div class="field">
+            <input id="rekapSearch" type="text" placeholder="Cari nama, no. HP, atau kode nota..." oninput="renderRekap()" />
+          </div>
+          <div id="rekapList"></div>
+        </div>
+      </section>
+
+      <!-- TAB UTAMA 3: DASHBOARD OWNER (5 TAB) -->
+      <section id="pageOwner" class="hidden">
+        <div class="subtabs">
+          <button type="button" id="subRekap" class="active" onclick="showOwnerSub('rekap')">1. Rekap & Analitik</button>
+          <button type="button" id="subRiwayat" onclick="showOwnerSub('riwayat')">2. Riwayat Cucian</button>
+          <button type="button" id="subPengaturan" onclick="showOwnerSub('pengaturan')">3. Pengaturan</button>
+          <button type="button" id="subTarif" onclick="showOwnerSub('tarif')">4. Pengaturan Tarif</button>
+          <button type="button" id="subSubscribe" onclick="showOwnerSub('subscribe')">5. Subscribe</button>
+        </div>
+
+        <div id="ownerSubRekap">
+          <div class="card">
+            <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+              <h2 style="margin:0; color:var(--tab-owner);">Rekap & Analitik</h2>
+              <input id="ownerMonth" type="month" style="max-width:170px;" onchange="renderOwner()" />
+            </div>
+
+            <div class="kpis" id="ownerKpis"></div>
+
+            <div class="grid-2">
+              <div>
+                <h3>Top Customer</h3>
+                <table>
+                  <thead><tr><th>Nama</th><th>Order</th><th>Total</th></tr></thead>
+                  <tbody id="tblTopCust"></tbody>
+                </table>
+              </div>
+              <div>
+                <h3>Missed Customer (&ge; 14 Hari)</h3>
+                <table>
+                  <thead><tr><th>Nama</th><th>Terakhir</th><th>WA</th></tr></thead>
+                  <tbody id="tblMissedCust"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:14px;">
+              <div>
+                <h3>Parfum Terfavorit</h3>
+                <table>
+                  <thead><tr><th>Parfum</th><th>Jumlah</th></tr></thead>
+                  <tbody id="tblParfum"></tbody>
+                </table>
+              </div>
+              <div>
+                <h3>Peak Hour (Jam Kerja 07.00 - 22.00)</h3>
+                <table>
+                  <thead><tr><th>Hari & Rentang 3 Jam</th><th>Order</th></tr></thead>
+                  <tbody id="tblPeak"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="ownerSubRiwayat" class="hidden">
+          <div class="card">
+            <h2 style="color:var(--tab-owner);">Riwayat Cucian</h2>
+            <div id="historyList"></div>
+          </div>
+        </div>
+
+        <div id="ownerSubPengaturan" class="hidden">
+          <div class="card">
+            <h2 style="color:var(--tab-owner);">Pengaturan Outlet</h2>
+            <div class="grid-2">
+              <div>
+                <div class="field">
+                  <label for="setLaundryName">Nama Laundry</label>
+                  <input id="setLaundryName" type="text" />
+                </div>
+                <div class="field">
+                  <label for="setBankInfo">Info No. Rekening (tampil di DP / Belum Lunas)</label>
+                  <input id="setBankInfo" type="text" />
+                </div>
+                <div class="field">
+                  <label for="setParfums">Daftar Parfum (pisahkan dengan koma)</label>
+                  <input id="setParfums" type="text" />
+                </div>
+                <div class="field">
+                  <label for="setMissedMsg">Pesan WA untuk Missed Customer</label>
+                  <textarea id="setMissedMsg" rows="3"></textarea>
+                </div>
+              </div>
+              <div>
+                <div class="field">
+                  <label for="setQrisFile">Upload QRIS (tampil di Faktur DP / Belum Lunas)</label>
+                  <input id="setQrisFile" type="file" accept="image/*" onchange="handleQrisFile(event)" />
+                  <img id="setQrisPreview" class="qris-thumb" alt="QRIS Outlet" />
+                </div>
+              </div>
+            </div>
+            <button type="button" class="indigo" onclick="saveSettings()">Simpan Pengaturan</button>
+          </div>
+        </div>
+
+        <div id="ownerSubTarif" class="hidden">
+          <div class="card">
+            <h2 style="color:var(--tab-owner);">Pengaturan Tarif</h2>
+            <div id="svcEditor"></div>
+            <div class="row" style="margin-top:10px;">
+              <input id="addSvcName" class="grow" type="text" placeholder="Nama layanan" />
+              <select id="addSvcUnit" style="max-width:110px;">
+                <option value="kg">per kg</option>
+                <option value="pcs">per pcs</option>
+                <option value="pasang">per pasang</option>
+              </select>
+              <input id="addSvcPrice" type="number" min="0" step="500" placeholder="Harga" style="max-width:110px;" />
+              <input id="addSvcDays" type="number" min="0" max="14" value="2" style="max-width:72px;" />
+              <button type="button" class="sm indigo" onclick="addSvcEditor()">+ Tarif</button>
+            </div>
+            <div class="row" style="margin-top:12px;">
+              <button type="button" class="indigo" onclick="saveTariffs()">Simpan Pengaturan</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ownerSubSubscribe" class="hidden">
+          <div class="card">
+            <h2 style="color:var(--tab-owner);">Subscribe & Hubungan dengan IDEA</h2>
+            <div id="ideaBroadcastList"></div>
+            <div class="grid-2">
+              <div class="summary-box" style="margin-bottom:0;">
+                <div class="sum-line"><span>Paket Berlangganan</span><strong id="subPlanName">-</strong></div>
+                <div class="sum-line"><span>Berlaku Sampai</span><strong id="subExpires">-</strong></div>
+                <div class="sum-line"><span>Status</span><span class="badge ok" id="subStatusBadge">-</span></div>
+                <div class="sum-line"><span>Rekening IDEA</span><span id="subBankIdea" class="muted">-</span></div>
+                <div id="subQrisBox" style="margin-top:8px; text-align:center;"></div>
+              </div>
+              <div>
+                <label for="feedbackText">Masukan / Saran / Komplain ke IDEA</label>
+                <textarea id="feedbackText" rows="3"></textarea>
+                <div class="row" style="margin-top:8px;">
+                  <button type="button" class="indigo" onclick="submitFeedback()">Kirim ke IDEA</button>
+                </div>
+                <div id="feedbackSentList" style="margin-top:10px;"></div>
+              </div>
+            </div>
+            <h3 style="margin-top:16px;">Riwayat Pembayaran Subscription</h3>
+            <table>
+              <thead><tr><th>Tanggal</th><th>Paket</th><th>Nominal</th><th>Status</th></tr></thead>
+              <tbody id="subHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button type="button" id="navDropoff" class="active" onclick="showPage('dropoff')">Drop-Off</button>
+      <button type="button" id="navRekap" onclick="showPage('rekap')">Rekap Cucian</button>
+      <button type="button" id="navOwner" onclick="showPage('owner')">Owner</button>
+    </nav>
+  </div>
+
+  <!-- ==================== PORTAL SUPER ADMIN IDEA ==================== -->
+  <div id="saShell" class="hidden" style="padding-bottom:40px;">
+    <header style="background:#172554; color:#fff;">
+      <div class="hdr-inner">
+        <div class="hdr-title">
+          <h1>Super Admin IDEA — LaundryTanyoe</h1>
+          <div class="hdr-clock" style="color:#bfdbfe;">On-Demand Control Center • CV Inovasi Digital Edukasi Aceh</div>
+        </div>
+        <div class="row">
+          <button type="button" class="sm" onclick="reloadSaDashboard()">Muat Ulang</button>
+          <button type="button" class="sm" onclick="logoutAll()">Keluar</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="kpis" id="saKpis"></div>
+
+      <div class="subtabs sa">
+        <button type="button" id="saTabClients" class="active" onclick="showSaTab('clients')">1. Client & Kesehatan Tabel</button>
+        <button type="button" id="saTabBroadcast" onclick="showSaTab('broadcast')">2. Broadcast & Masukan</button>
+        <button type="button" id="saTabAuth" onclick="showSaTab('auth')">3. Auth User Client</button>
+        <button type="button" id="saTabCms" onclick="showSaTab('cms')">4. Kontrol CMS</button>
+      </div>
+
+      <section id="saViewClients">
+        <div class="card">
+          <h2>Tambah Client Baru (Otomatis Buat Skema Terpisah)</h2>
+          <div class="grid-2">
+            <div>
+              <div class="row">
+                <div class="field grow">
+                  <label for="saNewCode">Kode Unik (Prefix Skema)</label>
+                  <input id="saNewCode" type="text" placeholder="contoh: tanyoe_lamara" />
+                </div>
+                <div class="field grow">
+                  <label for="saNewLaundry">Nama Laundry</label>
+                  <input id="saNewLaundry" type="text" />
+                </div>
+              </div>
+              <div class="row">
+                <div class="field grow">
+                  <label for="saNewOwner">Pemilik / Kontak</label>
+                  <input id="saNewOwner" type="text" />
+                </div>
+                <div class="field grow">
+                  <label for="saNewPlan">Paket Awal</label>
+                  <select id="saNewPlan">
+                    <option value="FREEMIUM_30D">Freemium 1 Bulan (30 Hari)</option>
+                    <option value="MONTHLY">Paket Bulanan</option>
+                    <option value="YEARLY">Paket Tahunan</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="row">
+                <div class="field grow">
+                  <label for="saNewUser">Username Login Client</label>
+                  <input id="saNewUser" type="text" />
+                </div>
+                <div class="field grow">
+                  <label for="saNewPass">Password Login Client</label>
+                  <input id="saNewPass" type="text" />
+                </div>
+              </div>
+              <button type="button" class="sa-btn" onclick="saCreateClient()">+ Tambah Client & Skema Terpisah</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Daftar Client, Rekap Transaksi & Kesehatan Tabel</h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Client & Skema</th>
+                  <th>Kesehatan Tabel</th>
+                  <th>Subscription</th>
+                  <th>Rekap Transaksi</th>
+                  <th>Kelola</th>
+                </tr>
+              </thead>
+              <tbody id="saClientsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="saViewBroadcast" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Kirim Broadcast ke Client</h2>
+            <div class="field">
+              <label for="saBcTarget">Target Client</label>
+              <select id="saBcTarget"></select>
+            </div>
+            <div class="field">
+              <label for="saBcTitle">Judul Pengumuman</label>
+              <input id="saBcTitle" type="text" />
+            </div>
+            <div class="field">
+              <label for="saBcBody">Isi Pesan</label>
+              <textarea id="saBcBody" rows="3"></textarea>
+            </div>
+            <button type="button" class="sa-btn" onclick="saSendBroadcast()">Kirim Broadcast</button>
+            <h3 style="margin-top:14px;">Riwayat Broadcast</h3>
+            <div id="saBcHistory"></div>
+          </div>
+
+          <div class="card">
+            <h2>Masukan, Saran & Komplain Client</h2>
+            <div id="saFeedbackList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="saViewAuth" class="hidden">
+        <div class="card">
+          <h2>Auth User per Client</h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr><th>Outlet</th><th>Username</th><th>Password Baru (Opsional)</th><th>Status</th><th>Aksi</th></tr>
+              </thead>
+              <tbody id="saAuthBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="saViewCms" class="hidden">
+        <div class="card">
+          <h2>Kontrol CMS & QRIS Subscription IDEA</h2>
+          <div class="grid-2">
+            <div>
+              <div class="field">
+                <label for="saCmsTitle">Judul Utama Website</label>
+                <input id="saCmsTitle" type="text" />
+              </div>
+              <div class="field">
+                <label for="saCmsDesc">Deskripsi Singkat</label>
+                <textarea id="saCmsDesc" rows="3"></textarea>
+              </div>
+            </div>
+            <div>
+              <div class="field">
+                <label for="saCmsBank">Rekening Subscription IDEA</label>
+                <input id="saCmsBank" type="text" />
+              </div>
+              <div class="field">
+                <label for="saCmsQrisFile">Upload QRIS Subscription IDEA</label>
+                <input id="saCmsQrisFile" type="file" accept="image/*" onchange="saHandleQris(event)" />
+                <img id="saCmsQrisPreview" class="qris-thumb" alt="QRIS IDEA" />
+              </div>
+            </div>
+          </div>
+          <button type="button" class="sa-btn" onclick="saSaveCms()">Simpan Pengaturan CMS</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL FAKTUR -->
+  <div id="invoiceModal" class="modal-backdrop" onclick="if(event.target===this) closeInvoice()">
+    <div class="modal-box">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <h3 style="margin:0;">Faktur Cucian</h3>
+        <button type="button" class="sm" onclick="closeInvoice()">Tutup</button>
+      </div>
+      <div class="row" style="margin-bottom:8px;">
+        <select id="paperSize" onchange="renderInvoice()" style="max-width:150px;">
+          <option value="w58">Thermal 58mm</option>
+          <option value="w80">Thermal 80mm</option>
+        </select>
+        <button type="button" class="primary sm" onclick="window.print()">Print ke Thermal</button>
+        <button type="button" class="warn sm" id="btnModalWa">Kirim WA</button>
+      </div>
+      <div id="printArea">
+        <div id="invoiceSheet" class="thermal-sheet w58"></div>
+      </div>
+      <div id="invoiceExtra" class="summary-box" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_ENDPOINT = "/api/rpc";
+
+    let loginRole = "CLIENT";
+    let sessionTenantId = null;
+    let clientData = null;
+    let saData = null;
+
+    let payStatus = "LUNAS";
+    let lines = [];
+    let dropPhoto = "";
+    let modalOrder = null;
+
+    async function callRpc(action, payload = {}) {
+      const res = await fetch(API_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, payload })
+      });
+      return res.json();
+    }
+
+    function rp(n) {
+      return "Rp " + Number(n || 0).toLocaleString("id-ID");
+    }
+
+    function esc(s) {
+      return String(s || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][now.getDay()];
+      const tgl = now.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+      const jam = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const el = document.getElementById("hdrClock");
+      if (el) el.textContent = `${hari}, ${tgl} • ${jam}`;
+    }
+    setInterval(updateClock, 1000);
+
+    function setLoginRole(role) {
+      loginRole = role;
+      document.getElementById("roleClientBtn").classList.toggle("active", role === "CLIENT");
+      document.getElementById("roleSaBtn").classList.toggle("active", role === "SA");
+    }
+
+    async function handleLogin() {
+      const username = document.getElementById("loginUsername").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      if (!username || !password) return alert("Username dan password wajib diisi.");
+
+      const btn = document.getElementById("btnLoginSubmit");
+      btn.disabled = true;
+      btn.textContent = "Memeriksa...";
+
+      try {
+        if (loginRole === "CLIENT") {
+          const auth = await callRpc("tenant_login", { p_username: username, p_password: password });
+          if (!auth.ok) {
+            alert(auth.message || "Login gagal.");
+            return;
+          }
+          sessionTenantId = auth.tenant_id;
+          document.getElementById("loginPassword").value = "";
+          await reloadClientBundle();
+          document.getElementById("loginScreen").classList.add("hidden");
+          document.getElementById("clientShell").classList.remove("hidden");
+          updateClock();
+          document.getElementById("ownerMonth").value = new Date().toISOString().slice(0, 7);
+          showPage("dropoff");
+        } else {
+          const auth = await callRpc("sa_login", { p_username: username, p_password: password });
+          if (!auth.ok) {
+            alert(auth.message || "Login Super Admin gagal.");
+            return;
+          }
+          document.getElementById("loginPassword").value = "";
+          await reloadSaDashboard();
+          document.getElementById("loginScreen").classList.add("hidden");
+          document.getElementById("saShell").classList.remove("hidden");
+          showSaTab("clients");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Masuk";
+      }
+    }
+
+    function logoutAll() {
+      sessionTenantId = null;
+      clientData = null;
+      saData = null;
+      document.getElementById("clientShell").classList.add("hidden");
+      document.getElementById("saShell").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+    }
+
+    // ==================== LOGIKA CLIENT ====================
+    async function reloadClientBundle() {
+      if (!sessionTenantId) return;
+      const res = await callRpc("tenant_bundle", { p_tenant_id: sessionTenantId });
+      if (!res.ok) return alert(res.message || "Gagal memuat data client.");
+      clientData = res;
+      document.getElementById("hdrLaundryName").textContent = clientData.tenant.laundryName;
+      document.getElementById("parfumSelect").innerHTML =
+        (clientData.tenant.parfums || []).map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+      document.getElementById("servicePicker").innerHTML =
+        (clientData.services || []).map(s => `<option value="${s.id}">${esc(s.name)} (${rp(s.price)}/${esc(s.unit)})</option>`).join("");
+      renderLines();
+      renderCalc();
+    }
+
+    function showPage(name) {
+      ["dropoff", "rekap", "owner"].forEach(p => {
+        document.getElementById("page" + p.charAt(0).toUpperCase() + p.slice(1)).classList.toggle("hidden", p !== name);
+        document.getElementById("nav" + p.charAt(0).toUpperCase() + p.slice(1)).classList.toggle("active", p === name);
+      });
+      if (name === "rekap") renderRekap();
+      if (name === "owner") showOwnerSub("rekap");
+    }
+
+    function showOwnerSub(sub) {
+      ["rekap", "riwayat", "pengaturan", "tarif", "subscribe"].forEach(s => {
+        const cap = s.charAt(0).toUpperCase() + s.slice(1);
+        document.getElementById("ownerSub" + cap).classList.toggle("hidden", s !== sub);
+        document.getElementById("sub" + cap).classList.toggle("active", s === sub);
+      });
+      if (sub === "rekap") renderOwner();
+      if (sub === "riwayat") renderHistory();
+      if (sub === "pengaturan") loadSettingsForm();
+      if (sub === "tarif") renderSvcEditor();
+      if (sub === "subscribe") renderSubscribeTab();
+    }
+
+    function onCustomerTyping() {
+      if (!clientData) return;
+      const q = document.getElementById("custName").value.trim().toLowerCase();
+      const box = document.getElementById("custSuggestions");
+      const list = (clientData.customers || []).filter(c =>
+        c.name.toLowerCase().includes(q) || (c.phone || "").includes(q)
+      );
+      if (!q && list.length === 0) {
+        box.classList.remove("open");
+        return;
+      }
+      box.innerHTML = list.slice(0, 6).map(c => `
+        <div class="suggestion-item" onclick="pickCustomer(${c.id})">
+          <div><strong>${esc(c.name)}</strong><br/><span class="muted">${esc(c.phone || "-")}</span></div>
+          <span class="muted">Terakhir: ${esc((c.lastDrop || "-").slice(0, 10))}</span>
+        </div>
+      `).join("");
+      box.classList.toggle("open", list.length > 0);
+    }
+
+    function pickCustomer(id) {
+      const c = (clientData.customers || []).find(x => x.id === id);
+      if (!c) return;
+      document.getElementById("custName").value = c.name;
+      document.getElementById("custPhone").value = c.phone || "";
+      document.getElementById("custSuggestions").classList.remove("open");
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#custName") && !e.target.closest("#custSuggestions")) {
+        document.getElementById("custSuggestions").classList.remove("open");
+      }
+    });
+
+    function addLine() {
+      if (!clientData) return;
+      const svcId = Number(document.getElementById("servicePicker").value);
+      const svc = (clientData.services || []).find(s => s.id === svcId);
+      if (!svc) return;
+      lines.push({
+        uid: "l-" + Math.random().toString(36).slice(2, 7),
+        service_id: svc.id,
+        name: svc.name,
+        unit: svc.unit,
+        qty: 1,
+        price_rp: svc.price,
+        days: svc.days
+      });
+      renderLines();
+      renderCalc();
+    }
+
+    function changeQty(uid, val) {
+      const item = lines.find(x => x.uid === uid);
+      if (!item) return;
+      const n = parseFloat(val);
+      item.qty = isNaN(n) || n < 0 ? 0 : n;
+      renderCalc();
+    }
+
+    function removeLine(uid) {
+      lines = lines.filter(x => x.uid !== uid);
+      renderLines();
+      renderCalc();
+    }
+
+    function renderLines() {
+      const el = document.getElementById("linesList");
+      if (lines.length === 0) {
+        el.innerHTML = `<p class="muted">Belum ada item dipilih. Tekan <strong>+ Tambah</strong> untuk memilih layanan.</p>`;
+        return;
+      }
+      el.innerHTML = lines.map(l => `
+        <div class="line-card">
+          <div><strong>${esc(l.name)}</strong><br/><span class="muted">${rp(l.price_rp)} / ${esc(l.unit)}</span></div>
+          <div class="qty-box">
+            <input type="number" step="${l.unit === "kg" ? "0.1" : "1"}" min="0" value="${l.qty}" oninput="changeQty('${l.uid}', this.value)" />
+            <span class="muted">${esc(l.unit)}</span>
+            <strong>${rp(l.qty * l.price_rp)}</strong>
+            <button type="button" class="danger sm" onclick="removeLine('${l.uid}')">x</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function setPayStatus(st) {
+      payStatus = st;
+      document.getElementById("btnPayLunas").classList.toggle("active", st === "LUNAS");
+      document.getElementById("btnPayDp").classList.toggle("active", st === "DP");
+      document.getElementById("btnPayUnpaid").classList.toggle("active", st === "BELUM_LUNAS");
+      document.getElementById("dpInputBox").classList.toggle("hidden", st !== "DP");
+      renderCalc();
+    }
+
+    function calcSummary() {
+      const total = lines.reduce((sum, l) => sum + Math.round(Number(l.qty || 0) * Number(l.price_rp || 0)), 0);
+      const dpVal = Math.max(0, Number(document.getElementById("dpInput").value || 0));
+      let paid = 0;
+      if (payStatus === "LUNAS") paid = total;
+      else if (payStatus === "DP") paid = Math.min(total, dpVal);
+      const due = Math.max(0, total - paid);
+      const maxDays = lines.reduce((m, l) => Math.max(m, Number(l.days || 2)), 2);
+      const est = new Date(Date.now() + maxDays * 86400000);
+      est.setMinutes(est.getMinutes() - est.getTimezoneOffset());
+      return { total, paid, due, estDoneAt: est.toISOString().slice(0, 16) };
+    }
+
+    function renderCalc() {
+      const s = calcSummary();
+      document.getElementById("sumTotal").textContent = rp(s.total);
+      document.getElementById("sumPaid").textContent = rp(s.paid);
+      document.getElementById("sumDue").textContent = rp(s.due);
+      document.getElementById("sumEst").textContent = s.estDoneAt.replace("T", " ");
+    }
+
+    function handlePhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImg(file, 460, 0.7, (url) => {
+        dropPhoto = url;
+        const img = document.getElementById("photoPreview");
+        img.src = url;
+        img.style.display = "block";
+      });
+    }
+
+    function handleQrisFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImg(file, 480, 0.82, (url) => {
+        clientData.tenant.qrisImage = url;
+        const img = document.getElementById("setQrisPreview");
+        img.src = url;
+        img.style.display = "block";
+      });
+    }
+
+    function compressImg(file, maxPx, quality, done) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const ratio = Math.min(1, maxPx / Math.max(img.width, img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width * ratio);
+          c.height = Math.round(img.height * ratio);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          done(c.toDataURL("image/jpeg", quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveOrder() {
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      if (!name) return alert("Nama pelanggan wajib diisi.");
+
+      const btn = document.getElementById("btnSaveOrder");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      try {
+        const s = calcSummary();
+        const res = await callRpc("tenant_create_order", {
+          p_tenant_id: sessionTenantId,
+          p_customer_name: name,
+          p_customer_phone: phone,
+          p_parfum_name: document.getElementById("parfumSelect").value,
+          p_photo_url: dropPhoto,
+          p_notes: document.getElementById("notesInput").value.trim(),
+          p_pay_status: payStatus,
+          p_paid_rp: s.paid,
+          p_items: lines.map(l => ({
+            service_id: l.service_id,
+            name: l.name,
+            unit: l.unit,
+            qty: l.qty,
+            price_rp: l.price_rp,
+            days: l.days
+          }))
+        });
+
+        if (!res.ok) return alert(res.message || "Gagal menyimpan transaksi.");
+        await reloadClientBundle();
+        resetForm();
+        const created = (clientData.orders || []).find(o => o.id === res.order_id);
+        if (created) openInvoice(created);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Simpan & Buat Faktur";
+      }
+    }
+
+    function resetForm() {
+      document.getElementById("custName").value = "";
+      document.getElementById("custPhone").value = "";
+      document.getElementById("photoInput").value = "";
+      document.getElementById("photoPreview").style.display = "none";
+      document.getElementById("notesInput").value = "";
+      document.getElementById("dpInput").value = "0";
+      dropPhoto = "";
+      lines = [];
+      setPayStatus("LUNAS");
+      renderLines();
+      renderCalc();
+    }
+
+    function openInvoice(order) {
+      modalOrder = order;
+      renderInvoice();
+      document.getElementById("invoiceModal").classList.add("open");
+    }
+
+    function closeInvoice() {
+      document.getElementById("invoiceModal").classList.remove("open");
+      modalOrder = null;
+    }
+
+    function renderInvoice() {
+      const o = modalOrder;
+      if (!o || !clientData) return;
+      const width = document.getElementById("paperSize").value;
+      const sheet = document.getElementById("invoiceSheet");
+      sheet.className = "thermal-sheet " + width;
+
+      const due = Math.max(0, o.total - o.paidAmount);
+      const showPayDetails = o.payStatus === "DP" || o.payStatus === "BELUM_LUNAS";
+      const itemsHtml = (o.items || []).length
+        ? o.items.map(i => `<div>${esc(i.name)} ${i.qty}${esc(i.unit)} = ${rp(i.qty * i.price)}</div>`).join("")
+        : `<div><em>Tanpa rincian item</em></div>`;
+
+      sheet.innerHTML = `
+        <div style="text-align:center;">
+          <strong>${esc(clientData.tenant.laundryName)}</strong><br/>
+          <span>================================</span>
+        </div>
+        <div><strong>No:</strong> ${esc(o.code)}</div>
+        <div><strong>Pelanggan:</strong> ${esc(o.customerName)} (${esc(o.customerPhone || "-")})</div>
+        <div><strong>Masuk:</strong> ${esc((o.dropAt || "").replace("T", " "))}</div>
+        <div><strong>Est. Selesai:</strong> ${esc((o.estDoneAt || "").replace("T", " "))}</div>
+        <div><strong>Parfum:</strong> ${esc(o.parfum)}</div>
+        ${o.notes ? `<div><strong>Catatan:</strong> ${esc(o.notes)}</div>` : ""}
+        <div>--------------------------------</div>
+        ${itemsHtml}
+        <div>--------------------------------</div>
+        <div><strong>Total:</strong> ${rp(o.total)}</div>
+        <div><strong>Dibayar:</strong> ${rp(o.paidAmount)}</div>
+        <div><strong>Sisa:</strong> ${rp(due)}</div>
+        <div><strong>Status:</strong> ${esc(o.payStatus)}</div>
+        ${showPayDetails && clientData.tenant.bankInfo ? `<div style="margin-top:6px;"><strong>No. Rekening:</strong><br/>${esc(clientData.tenant.bankInfo)}</div>` : ""}
+        ${showPayDetails && clientData.tenant.qrisImage ? `<div style="text-align:center; margin-top:6px;"><div><strong>QRIS:</strong></div><img src="${clientData.tenant.qrisImage}" class="qris-thumb" alt="QRIS" /></div>` : ""}
+      `;
+
+      document.getElementById("invoiceExtra").innerHTML = `
+        <div class="sum-line"><span>Status Bayar</span><strong>${esc(o.payStatus)}</strong></div>
+        ${o.photo ? `<img src="${o.photo}" class="photo-preview" style="display:block; margin-top:6px;" alt="Foto drop-off" />` : ""}
+      `;
+      document.getElementById("btnModalWa").onclick = () => sendInvoiceImageWa(o);
+    }
+
+    function cleanPhone(p) {
+      let d = (p || "").replace(/\D/g, "");
+      if (d.startsWith("0")) d = "62" + d.slice(1);
+      return d;
+    }
+
+    function sendInvoiceImageWa(o) {
+      const due = Math.max(0, o.total - o.paidAmount);
+      const showPayDetails = o.payStatus === "DP" || o.payStatus === "BELUM_LUNAS";
+      const canvas = document.createElement("canvas");
+      const w = 440;
+      const linesText = [
+        clientData.tenant.laundryName,
+        `Faktur: ${o.code}`,
+        `Pelanggan: ${o.customerName} (${o.customerPhone || "-"})`,
+        `Masuk: ${(o.dropAt || "").replace("T", " ")}`,
+        `Est. Selesai: ${(o.estDoneAt || "").replace("T", " ")}`,
+        `Parfum: ${o.parfum}`,
+        "----------------------------------------",
+        ...((o.items || []).length ? o.items.map(i => `${i.name} (${i.qty} ${i.unit}) = ${rp(i.qty * i.price)}`) : ["Tanpa rincian item"]),
+        "----------------------------------------",
+        `Total: ${rp(o.total)}`,
+        `Dibayar: ${rp(o.paidAmount)}`,
+        `Sisa: ${rp(due)}`,
+        `Status: ${o.payStatus}`,
+        ...(showPayDetails && clientData.tenant.bankInfo ? [`Rekening: ${clientData.tenant.bankInfo}`] : [])
+      ];
+
+      const hasQris = showPayDetails && Boolean(clientData.tenant.qrisImage);
+      canvas.width = w;
+      canvas.height = 40 + linesText.length * 24 + (hasQris ? 160 : 20);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#111827";
+      ctx.font = "15px monospace";
+      linesText.forEach((txt, idx) => ctx.fillText(txt, 16, 30 + idx * 24));
+
+      const finishWa = () => {
+        const a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = `Faktur-${o.code}.png`;
+        a.click();
+        const num = cleanPhone(o.customerPhone);
+        const info = `Faktur ${o.code} (${clientData.tenant.laundryName}) terunduh sebagai gambar Faktur-${o.code}.png. Lampirkan gambar faktur pada chat ini.`;
+        window.open(num ? `https://wa.me/${num}?text=${encodeURIComponent(info)}` : `https://wa.me/?text=${encodeURIComponent(info)}`, "_blank", "noopener");
+      };
+
+      if (hasQris) {
+        const qImg = new Image();
+        qImg.onload = () => { ctx.drawImage(qImg, (w - 130) / 2, 36 + linesText.length * 24, 130, 130); finishWa(); };
+        qImg.onerror = finishWa;
+        qImg.src = clientData.tenant.qrisImage;
+      } else {
+        finishWa();
+      }
+    }
+
+    function renderRekap() {
+      if (!clientData) return;
+      const q = document.getElementById("rekapSearch").value.trim().toLowerCase();
+      const box = document.getElementById("rekapList");
+      const list = (clientData.orders || []).filter(o => {
+        if (o.status !== "REKAP") return false;
+        if (!q) return true;
+        return o.code.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || (o.customerPhone || "").toLowerCase().includes(q);
+      });
+
+      if (list.length === 0) {
+        box.innerHTML = `<p class="muted">Tidak ada cucian aktif di Rekap Cucian.</p>`;
+        return;
+      }
+
+      box.innerHTML = list.map(o => {
+        const due = Math.max(0, o.total - o.paidAmount);
+        const badge = o.payStatus === "LUNAS"
+          ? `<span class="badge ok">LUNAS</span>`
+          : o.payStatus === "DP"
+            ? `<span class="badge dp">DP (Sisa ${rp(due)})</span>`
+            : `<span class="badge unpaid">BELUM LUNAS (${rp(due)})</span>`;
+        const itemTxt = (o.items || []).map(i => `${esc(i.name)} (${i.qty} ${esc(i.unit)})`).join(", ") || "-";
+        return `
+          <div class="order-card">
+            <div class="row" style="justify-content:space-between;">
+              <div><strong>${esc(o.code)}</strong> • <strong>${esc(o.customerName)}</strong></div>
+              ${badge}
+            </div>
+            <div class="muted">${esc(o.customerPhone || "-")} • Masuk: ${esc((o.dropAt || "").replace("T", " "))}</div>
+            <div style="margin:6px 0;">${itemTxt} — <strong>${rp(o.total)}</strong></div>
+            <div class="row">
+              <button type="button" class="sm" onclick='openInvoice(${JSON.stringify(o)})'>Nota/WA</button>
+              <button type="button" class="primary sm" onclick="confirmHandover(${o.id})">Serahkan</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function confirmHandover(orderId) {
+      if (!confirm("Sudah Lunas?")) return;
+      const res = await callRpc("tenant_handover", {
+        p_tenant_id: sessionTenantId,
+        p_order_id: orderId,
+        p_confirmed_paid: true
+      });
+      if (!res.ok) return alert(res.message || "Gagal memproses serah terima.");
+      await reloadClientBundle();
+      renderRekap();
+    }
+
+    function renderOwner() {
+      if (!clientData) return;
+      const month = document.getElementById("ownerMonth").value || new Date().toISOString().slice(0, 7);
+      const today = new Date().toISOString().slice(0, 10);
+      const orders = clientData.orders || [];
+
+      const mOrders = orders.filter(o => (o.dropAt || "").startsWith(month));
+      const tOrders = orders.filter(o => (o.dropAt || "").startsWith(today));
+
+      document.getElementById("ownerKpis").innerHTML = `
+        <div class="kpi"><small>Omzet Hari Ini</small><strong>${rp(tOrders.reduce((s, o) => s + o.total, 0))}</strong></div>
+        <div class="kpi"><small>Omzet (${month})</small><strong>${rp(mOrders.reduce((s, o) => s + o.total, 0))}</strong></div>
+        <div class="kpi"><small>Uang Masuk</small><strong>${rp(mOrders.reduce((s, o) => s + o.paidAmount, 0))}</strong></div>
+        <div class="kpi"><small>Belum Lunas</small><strong>${rp(mOrders.reduce((s, o) => s + Math.max(0, o.total - o.paidAmount), 0))}</strong></div>
+      `;
+
+      const cMap = {};
+      orders.forEach(o => {
+        if (!cMap[o.customerName]) cMap[o.customerName] = { name: o.customerName, cnt: 0, total: 0 };
+        cMap[o.customerName].cnt += 1;
+        cMap[o.customerName].total += o.total;
+      });
+      const top5 = Object.values(cMap).sort((a, b) => b.total - a.total || b.cnt - a.cnt).slice(0, 5);
+      document.getElementById("tblTopCust").innerHTML = top5.length
+        ? top5.map(c => `<tr><td>${esc(c.name)}</td><td>${c.cnt}x</td><td>${rp(c.total)}</td></tr>`).join("")
+        : `<tr><td colspan="3" class="muted">Belum ada data.</td></tr>`;
+
+      const nowMs = Date.now();
+      const missed = (clientData.customers || []).filter(c => !c.lastDrop || (nowMs - new Date(c.lastDrop).getTime()) / 86400000 >= 14);
+      document.getElementById("tblMissedCust").innerHTML = missed.length
+        ? missed.map(c => `
+          <tr>
+            <td><strong>${esc(c.name)}</strong><br/><span class="muted">${esc(c.phone || "-")}</span></td>
+            <td>${esc((c.lastDrop || "-").slice(0, 10))}</td>
+            <td><button type="button" class="warn sm" onclick="pingMissed('${esc(c.phone || "")}')">WA</button></td>
+          </tr>
+        `).join("")
+        : `<tr><td colspan="3" class="muted">Tidak ada missed customer.</td></tr>`;
+
+      const pMap = {};
+      orders.forEach(o => { if (o.parfum) pMap[o.parfum] = (pMap[o.parfum] || 0) + 1; });
+      const topParfum = Object.entries(pMap).sort((a, b) => b[1] - a[1]);
+      document.getElementById("tblParfum").innerHTML = topParfum.length
+        ? topParfum.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}x</td></tr>`).join("")
+        : `<tr><td colspan="2" class="muted">Belum ada data.</td></tr>`;
+
+      const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+      const blocks = [[7, "07.00 - 10.00"], [10, "10.00 - 13.00"], [13, "13.00 - 16.00"], [16, "16.00 - 19.00"], [19, "19.00 - 22.00"]];
+      const slotMap = {};
+      orders.forEach(o => {
+        if (!o.dropAt) return;
+        const dt = new Date(o.dropAt);
+        if (isNaN(dt.getTime())) return;
+        const found = blocks.find(([start]) => dt.getHours() >= start && dt.getHours() < start + 3);
+        if (!found) return;
+        const label = `${days[dt.getDay()]}, ${found[1]}`;
+        slotMap[label] = (slotMap[label] || 0) + 1;
+      });
+      const peak = Object.entries(slotMap).sort((a, b) => b[1] - a[1]);
+      document.getElementById("tblPeak").innerHTML = peak.length
+        ? peak.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}x</td></tr>`).join("")
+        : `<tr><td colspan="2" class="muted">Belum ada data pada jam kerja 07.00 - 22.00.</td></tr>`;
+    }
+
+    function pingMissed(phone) {
+      const msg = (clientData.tenant.missedCustomerMessage || "").trim();
+      const num = cleanPhone(phone);
+      window.open(num ? `https://wa.me/${num}${msg ? `?text=${encodeURIComponent(msg)}` : ""}` : `https://wa.me/${msg ? `?text=${encodeURIComponent(msg)}` : ""}`, "_blank", "noopener");
+    }
+
+    function renderHistory() {
+      const box = document.getElementById("historyList");
+      const done = (clientData.orders || []).filter(o => o.status === "SELESAI");
+      box.innerHTML = done.length
+        ? done.map(o => `
+          <div class="order-card">
+            <div class="row" style="justify-content:space-between;">
+              <div><strong>${esc(o.code)}</strong> • <strong>${esc(o.customerName)}</strong></div>
+              <span class="badge done">SELESAI</span>
+            </div>
+            <div class="muted">Masuk: ${esc((o.dropAt || "").replace("T", " "))} • Selesai: ${esc((o.completedAt || "-").replace("T", " "))}</div>
+            <div class="row" style="justify-content:space-between; margin-top:4px;">
+              <strong>${rp(o.total)}</strong>
+              <button type="button" class="sm" onclick='openInvoice(${JSON.stringify(o)})'>Nota/WA</button>
+            </div>
+          </div>
+        `).join("")
+        : `<p class="muted">Belum ada transaksi di Riwayat Cucian.</p>`;
+    }
+
+    function loadSettingsForm() {
+      document.getElementById("setLaundryName").value = clientData.tenant.laundryName || "";
+      document.getElementById("setBankInfo").value = clientData.tenant.bankInfo || "";
+      document.getElementById("setParfums").value = (clientData.tenant.parfums || []).join(", ");
+      document.getElementById("setMissedMsg").value = clientData.tenant.missedCustomerMessage || "";
+      const qImg = document.getElementById("setQrisPreview");
+      if (clientData.tenant.qrisImage) {
+        qImg.src = clientData.tenant.qrisImage;
+        qImg.style.display = "block";
+      } else {
+        qImg.style.display = "none";
+      }
+    }
+
+    async function saveSettings() {
+      const parfums = document.getElementById("setParfums").value.split(",").map(x => x.trim()).filter(Boolean);
+      const res = await callRpc("tenant_save_settings", {
+        p_tenant_id: sessionTenantId,
+        p_laundry_name: document.getElementById("setLaundryName").value.trim(),
+        p_bank_info: document.getElementById("setBankInfo").value.trim(),
+        p_qris_image: clientData.tenant.qrisImage || "",
+        p_missed_msg: document.getElementById("setMissedMsg").value,
+        p_parfums: parfums
+      });
+      if (!res.ok) return alert(res.message || "Gagal menyimpan pengaturan.");
+      await reloadClientBundle();
+      alert("Pengaturan berhasil disimpan.");
+    }
+
+    function renderSvcEditor() {
+      document.getElementById("svcEditor").innerHTML = (clientData.services || []).map((s, idx) => `
+        <div class="line-card" style="padding:7px 9px;">
+          <div><strong>${esc(s.name)}</strong> <span class="muted">(${esc(s.unit)}, ${s.days}h)</span></div>
+          <div class="row">
+            <input type="number" step="500" min="0" value="${s.price}" style="width:100px; padding:6px;" onchange="clientData.services[${idx}].price = Math.max(0, Number(this.value || 0))" />
+            <button type="button" class="danger sm" onclick="clientData.services.splice(${idx}, 1); renderSvcEditor()">Hapus</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addSvcEditor() {
+      const name = document.getElementById("addSvcName").value.trim();
+      const unit = document.getElementById("addSvcUnit").value;
+      const price = Math.max(0, Number(document.getElementById("addSvcPrice").value || 0));
+      const days = Math.max(0, Number(document.getElementById("addSvcDays").value || 2));
+      if (!name) return alert("Nama layanan wajib diisi.");
+      clientData.services.push({ id: null, name, unit, price, days });
+      document.getElementById("addSvcName").value = "";
+      document.getElementById("addSvcPrice").value = "";
+      renderSvcEditor();
+    }
+
+    async function saveTariffs() {
+      const res = await callRpc("tenant_save_services", {
+        p_tenant_id: sessionTenantId,
+        p_services: clientData.services
+      });
+      if (!res.ok) return alert(res.message || "Gagal menyimpan tarif.");
+      await reloadClientBundle();
+      alert("Pengaturan tarif disimpan.");
+    }
+
+    function renderSubscribeTab() {
+      const sub = clientData.subscription || {};
+      document.getElementById("subPlanName").textContent = sub.planName || "-";
+      document.getElementById("subExpires").textContent = sub.expiresAt || "-";
+      document.getElementById("subStatusBadge").textContent = sub.status || "-";
+      document.getElementById("subBankIdea").textContent = sub.subBankInfo || "-";
+
+      document.getElementById("subQrisBox").innerHTML = sub.subQrisImage
+        ? `<img src="${sub.subQrisImage}" class="qris-thumb" alt="QRIS Subscription IDEA" />`
+        : `<span class="muted">QRIS subscription diatur dari Super Admin IDEA.</span>`;
+
+      document.getElementById("ideaBroadcastList").innerHTML = (sub.broadcasts || []).map(b => `
+        <div class="announcement-box">
+          <strong>${esc(b.title)}</strong> <span class="muted">(${esc(b.createdAt)})</span>
+          <div style="margin-top:4px;">${esc(b.body)}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("subHistoryBody").innerHTML = (sub.payments || []).map(p => `
+        <tr><td>${esc(p.date)}</td><td>${esc(p.plan)}</td><td>${rp(p.amount)}</td><td>${esc(p.status)}</td></tr>
+      `).join("") || `<tr><td colspan="4" class="muted">Belum ada riwayat pembayaran.</td></tr>`;
+
+      document.getElementById("feedbackSentList").innerHTML = (sub.feedbacks || []).map(f => `
+        <div class="muted" style="margin-top:4px;">• [${esc(f.at)}] (${esc(f.status)}) ${esc(f.text)}</div>
+      `).join("");
+    }
+
+    async function submitFeedback() {
+      const txt = document.getElementById("feedbackText").value.trim();
+      if (!txt) return alert("Isi masukan/komplain dulu.");
+      const res = await callRpc("tenant_feedback", { p_tenant_id: sessionTenantId, p_message: txt });
+      if (!res.ok) return alert(res.message || "Gagal mengirim masukan.");
+      document.getElementById("feedbackText").value = "";
+      await reloadClientBundle();
+      renderSubscribeTab();
+      alert("Masukan berhasil dikirim ke Super Admin IDEA.");
+    }
+
+    // ==================== LOGIKA SUPER ADMIN IDEA ====================
+    async function reloadSaDashboard() {
+      const res = await callRpc("sa_dashboard", {});
+      if (!res.ok) return alert("Gagal memuat dashboard Super Admin.");
+      saData = res;
+      const tenants = saData.tenants || [];
+      const totalOrders = tenants.reduce((s, t) => s + Number(t.totalOrders || 0), 0);
+      const totalOmzet = tenants.reduce((s, t) => s + Number(t.totalOmzet || 0), 0);
+      const newFb = (saData.feedbacks || []).filter(f => f.status === "BARU").length;
+
+      document.getElementById("saKpis").innerHTML = `
+        <div class="kpi"><small>Total Client</small><strong>${tenants.length} Outlet</strong></div>
+        <div class="kpi"><small>Total Transaksi</small><strong>${totalOrders} Order</strong></div>
+        <div class="kpi"><small>Akumulasi Omzet</small><strong>${rp(totalOmzet)}</strong></div>
+        <div class="kpi"><small>Masukan Baru</small><strong>${newFb} Pesan</strong></div>
+      `;
+    }
+
+    function showSaTab(tab) {
+      ["clients", "broadcast", "auth", "cms"].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById("saView" + cap).classList.toggle("hidden", t !== tab);
+        document.getElementById("saTab" + cap).classList.toggle("active", t === tab);
+      });
+      if (tab === "clients") renderSaClients();
+      if (tab === "broadcast") renderSaBroadcast();
+      if (tab === "auth") renderSaAuth();
+      if (tab === "cms") renderSaCms();
+    }
+
+    function renderSaClients() {
+      const plans = saData.plans || [];
+      document.getElementById("saClientsBody").innerHTML = (saData.tenants || []).map(t => `
+        <tr>
+          <td><strong>${esc(t.laundryName)}</strong><br/><span class="muted">${esc(t.ownerContact)}</span><br/><code>${esc(t.schemaName)}</code></td>
+          <td><span class="badge ok">${esc(t.healthStatus)}</span><br/><span class="muted">Rows: ${t.rowsEst} • Write: ${esc(t.lastWriteAt)}</span></td>
+          <td>
+            <select id="saPlan_${t.id}" style="padding:5px; margin-bottom:4px;">
+              ${plans.map(p => `<option value="${p.id}" ${p.id === t.planId ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
+            </select>
+            <div class="row">
+              <select id="saSubSt_${t.id}" style="max-width:100px; padding:5px;">
+                <option value="AKTIF" ${t.subStatus === "AKTIF" ? "selected" : ""}>AKTIF</option>
+                <option value="EXPIRED" ${t.subStatus === "EXPIRED" ? "selected" : ""}>EXPIRED</option>
+              </select>
+              <input id="saExp_${t.id}" type="date" value="${esc(t.expiresAt)}" style="max-width:132px; padding:5px;" />
+            </div>
+          </td>
+          <td><strong>${t.totalOrders}</strong> Order<br/><strong>${rp(t.totalOmzet)}</strong></td>
+          <td>
+            <div class="row">
+              <button type="button" class="sa-btn sm" onclick="saUpdateSub('${t.id}')">Simpan</button>
+              <button type="button" class="danger sm" onclick="saDeleteClient('${t.id}', '${esc(t.laundryName)}')">Hapus</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function saCreateClient() {
+      const res = await callRpc("sa_create_client", {
+        p_tenant_code: document.getElementById("saNewCode").value,
+        p_laundry_name: document.getElementById("saNewLaundry").value,
+        p_owner_contact: document.getElementById("saNewOwner").value,
+        p_username: document.getElementById("saNewUser").value,
+        p_password: document.getElementById("saNewPass").value,
+        p_plan_code: document.getElementById("saNewPlan").value,
+        p_duration_days: document.getElementById("saNewPlan").value === "YEARLY" ? 365 : 30
+      });
+      if (!res.ok) return alert(res.message || "Gagal membuat client.");
+      ["saNewCode", "saNewLaundry", "saNewOwner", "saNewUser", "saNewPass"].forEach(id => document.getElementById(id).value = "");
+      await reloadSaDashboard();
+      renderSaClients();
+      alert(res.message);
+    }
+
+    async function saUpdateSub(tenantId) {
+      const res = await callRpc("sa_action", {
+        p_op: "UPDATE_SUB",
+        p_payload: {
+          tenant_id: tenantId,
+          plan_id: document.getElementById("saPlan_" + tenantId).value,
+          sub_status: document.getElementById("saSubSt_" + tenantId).value,
+          expires_at: document.getElementById("saExp_" + tenantId).value
+        }
+      });
+      if (!res.ok) return alert(res.message);
+      await reloadSaDashboard();
+      renderSaClients();
+      alert(res.message);
+    }
+
+    async function saDeleteClient(tenantId, name) {
+      if (!confirm(`Hapus permanen "${name}" beserta skema tabel terpisahnya?`)) return;
+      const res = await callRpc("sa_delete_client", { p_tenant_id: tenantId });
+      if (!res.ok) return alert(res.message);
+      await reloadSaDashboard();
+      renderSaClients();
+      alert(res.message);
+    }
+
+    function renderSaBroadcast() {
+      document.getElementById("saBcTarget").innerHTML = `<option value="">Semua Client</option>` +
+        (saData.tenants || []).map(t => `<option value="${t.id}">${esc(t.laundryName)}</option>`).join("");
+
+      document.getElementById("saBcHistory").innerHTML = (saData.broadcasts || []).map(b => `
+        <div class="order-card">
+          <div class="row" style="justify-content:space-between;"><strong>${esc(b.title)}</strong><span class="badge warn">${esc(b.targetName)}</span></div>
+          <div class="muted">${esc(b.createdAt)}</div>
+          <div>${esc(b.body)}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("saFeedbackList").innerHTML = (saData.feedbacks || []).map(f => `
+        <div class="order-card">
+          <div class="row" style="justify-content:space-between;"><strong>${esc(f.laundryName)}</strong><span class="badge ${f.status === "BARU" ? "warn" : "ok"}">${esc(f.status)}</span></div>
+          <div class="muted">${esc(f.createdAt)} • <code>${esc(f.tenantCode)}</code></div>
+          <p style="margin:6px 0;">${esc(f.message)}</p>
+          ${f.status === "BARU" ? `<button type="button" class="sa-btn sm" onclick="saResolveFb('${f.id}')">Tandai Selesai</button>` : ""}
+        </div>
+      `).join("") || `<p class="muted">Belum ada masukan.</p>`;
+    }
+
+    async function saSendBroadcast() {
+      const title = document.getElementById("saBcTitle").value.trim();
+      const body = document.getElementById("saBcBody").value.trim();
+      if (!title || !body) return alert("Judul dan isi pesan wajib diisi.");
+      const res = await callRpc("sa_action", {
+        p_op: "SEND_BROADCAST",
+        p_payload: {
+          target_tenant_id: document.getElementById("saBcTarget").value,
+          title,
+          body
+        }
+      });
+      if (!res.ok) return alert(res.message);
+      document.getElementById("saBcTitle").value = "";
+      document.getElementById("saBcBody").value = "";
+      await reloadSaDashboard();
+      renderSaBroadcast();
+    }
+
+    async function saResolveFb(fbId) {
+      await callRpc("sa_action", { p_op: "RESOLVE_FEEDBACK", p_payload: { feedback_id: fbId } });
+      await reloadSaDashboard();
+      renderSaBroadcast();
+    }
+
+    function renderSaAuth() {
+      document.getElementById("saAuthBody").innerHTML = (saData.tenants || []).map(t => `
+        <tr>
+          <td><strong>${esc(t.laundryName)}</strong></td>
+          <td><input id="saAuthU_${t.id}" type="text" value="${esc(t.username)}" style="padding:6px;" /></td>
+          <td><input id="saAuthP_${t.id}" type="password" placeholder="Kosongkan jika tetap" style="padding:6px;" /></td>
+          <td>
+            <select id="saAuthA_${t.id}" style="padding:6px;">
+              <option value="true" ${t.authActive ? "selected" : ""}>Aktif</option>
+              <option value="false" ${!t.authActive ? "selected" : ""}>Nonaktif</option>
+            </select>
+          </td>
+          <td><button type="button" class="sa-btn sm" onclick="saSaveAuth('${t.id}')">Simpan</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function saSaveAuth(tenantId) {
+      const res = await callRpc("sa_action", {
+        p_op: "UPDATE_AUTH",
+        p_payload: {
+          tenant_id: tenantId,
+          username: document.getElementById("saAuthU_" + tenantId).value,
+          new_password: document.getElementById("saAuthP_" + tenantId).value,
+          auth_active: document.getElementById("saAuthA_" + tenantId).value === "true"
+        }
+      });
+      if (!res.ok) return alert(res.message);
+      await reloadSaDashboard();
+      renderSaAuth();
+      alert(res.message);
+    }
+
+    function renderSaCms() {
+      const c = saData.cms || {};
+      document.getElementById("saCmsTitle").value = c.heroTitle || "";
+      document.getElementById("saCmsDesc").value = c.heroDesc || "";
+      document.getElementById("saCmsBank").value = c.subBankInfo || "";
+      const img = document.getElementById("saCmsQrisPreview");
+      if (c.subQrisImage) { img.src = c.subQrisImage; img.style.display = "block"; }
+      else { img.style.display = "none"; }
+    }
+
+    function saHandleQris(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImg(file, 480, 0.82, (url) => {
+        saData.cms.subQrisImage = url;
+        const img = document.getElementById("saCmsQrisPreview");
+        img.src = url;
+        img.style.display = "block";
+      });
+    }
+
+    async function saSaveCms() {
+      const res = await callRpc("sa_action", {
+        p_op: "SAVE_CMS",
+        p_payload: {
+          hero_title: document.getElementById("saCmsTitle").value,
+          hero_desc: document.getElementById("saCmsDesc").value,
+          sub_bank_info: document.getElementById("saCmsBank").value,
+          sub_qris_image: saData.cms.subQrisImage || ""
+        }
+      });
+      if (!res.ok) return alert(res.message);
+      alert(res.message);
+    }
+  </script>
+</body>
+</html>
