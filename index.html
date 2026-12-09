@@ -1,921 +1,4 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Laundry Tanyoe — Aplikasi Laundry yang Mudah, Detail dan Ringkas</title>
-  <style>
-    :root {
-      --bg: #f3f6f9;
-      --card: #ffffff;
-      --ink: #14202b;
-      --muted: #5c6b7a;
-      --line: #dbe2e8;
-
-      --brand: #0f766e;
-      --brand-soft: #e6f4f1;
-      --rekap: #b45309;
-      --rekap-soft: #fef3c7;
-      --owner: #4338ca;
-      --owner-soft: #e0e7ff;
-      --sa: #1e3a8a;
-
-      --ok-bg: #dcfce7;
-      --ok-ink: #166534;
-      --warn-bg: #fef3c7;
-      --warn-ink: #92400e;
-      --danger-bg: #fee2e2;
-      --danger-ink: #991b1b;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.4;
-    }
-
-    .login-wrap {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .login-card {
-      width: 100%;
-      max-width: 390px;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 22px 20px;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-    }
-
-    .brand-head {
-      text-align: center;
-      margin-bottom: 16px;
-    }
-
-    .brand-logo {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      background: var(--brand);
-      color: #fff;
-      font-weight: 800;
-      font-size: 1.25rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 8px;
-    }
-
-    .brand-head h1 {
-      margin: 0;
-      font-size: 1.28rem;
-      color: var(--brand);
-    }
-
-    .brand-head p {
-      margin: 4px 0 0;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-
-    .login-footer-note {
-      margin-top: 12px;
-      text-align: center;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .login-footer-note a {
-      color: var(--brand);
-      font-weight: 700;
-      text-decoration: none;
-    }
-
-    .app-shell {
-      min-height: 100vh;
-      padding-bottom: 72px;
-    }
-
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 25;
-      background: var(--card);
-      border-bottom: 1px solid var(--line);
-    }
-
-    .hdr-inner {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 9px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .hdr-title h1 {
-      margin: 0;
-      font-size: 1rem;
-      line-height: 1.2;
-    }
-
-    .hdr-sub {
-      font-size: 0.74rem;
-      color: var(--muted);
-    }
-
-    main {
-      max-width: 1040px;
-      margin: 10px auto 0;
-      padding: 0 10px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-
-    @media (min-width: 780px) {
-      .grid-2 { grid-template-columns: 1fr 1fr; }
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-    }
-
-    .card h2, .card h3 {
-      margin: 0 0 8px;
-      font-size: 0.96rem;
-    }
-
-    .field {
-      margin-bottom: 9px;
-      position: relative;
-    }
-
-    label {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      margin-bottom: 3px;
-    }
-
-    input, select, textarea {
-      width: 100%;
-      padding: 9px 10px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      font: inherit;
-      font-size: 0.9rem;
-      background: #fff;
-      color: var(--ink);
-    }
-
-    .row {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    .grow { flex: 1 1 120px; }
-
-    button {
-      font: inherit;
-      cursor: pointer;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: #fff;
-      color: var(--ink);
-      padding: 8px 11px;
-      font-weight: 600;
-      font-size: 0.82rem;
-      touch-action: manipulation;
-    }
-
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-    button.indigo { background: var(--owner); border-color: var(--owner); color: #fff; }
-    button.sa-btn { background: var(--sa); border-color: var(--sa); color: #fff; }
-    button.warn { background: var(--warn-bg); border-color: #fcd34d; color: var(--warn-ink); }
-    button.done-wa { background: #dcfce7; border-color: #86efac; color: #166534; }
-    button.danger { background: var(--danger-bg); border-color: #fca5a5; color: var(--danger-ink); }
-    button.sm { padding: 5px 8px; font-size: 0.75rem; }
-    button.xs { padding: 4px 7px; font-size: 0.72rem; }
-
-    .pay-btn-group {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-bottom: 9px;
-    }
-
-    .pay-btn {
-      padding: 9px 4px;
-      text-align: center;
-      border: 1.5px solid var(--line);
-      border-radius: 8px;
-      background: #fff;
-      font-weight: 700;
-      font-size: 0.82rem;
-    }
-
-    .pay-btn.active {
-      background: var(--brand-soft);
-      border-color: var(--brand);
-      color: var(--brand);
-    }
-
-    .suggestions {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 100%;
-      background: #fff;
-      border: 1px solid var(--brand);
-      border-radius: 8px;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
-      z-index: 40;
-      max-height: 190px;
-      overflow-y: auto;
-      display: none;
-    }
-
-    .suggestions.open { display: block; }
-
-    .suggestion-item {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--line);
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      cursor: pointer;
-      font-size: 0.84rem;
-    }
-
-    .suggestion-item:hover { background: var(--brand-soft); }
-
-    .line-card {
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 8px 10px;
-      margin-bottom: 7px;
-      background: #fafcfd;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .qty-box { display: flex; align-items: center; gap: 5px; }
-    .qty-box input { width: 68px; padding: 6px; text-align: center; }
-
-    .photo-preview {
-      margin-top: 6px;
-      max-width: 150px;
-      max-height: 115px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      display: none;
-      object-fit: cover;
-    }
-
-    .summary-box {
-      background: #f8fafc;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 10px;
-      margin-bottom: 10px;
-    }
-
-    .sum-line {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 4px;
-      font-size: 0.85rem;
-    }
-
-    .subtabs {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 10px;
-    }
-
-    .subtabs button {
-      white-space: nowrap;
-      border-radius: 999px;
-      padding: 6px 11px;
-      font-size: 0.78rem;
-    }
-
-    .subtabs button.active {
-      background: var(--owner);
-      border-color: var(--owner);
-      color: #fff;
-    }
-
-    .subtabs.sa button.active {
-      background: var(--sa);
-      border-color: var(--sa);
-      color: #fff;
-    }
-
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    @media (min-width: 640px) {
-      .kpis { grid-template-columns: repeat(4, 1fr); }
-    }
-
-    .kpi {
-      background: var(--owner-soft);
-      border: 1px solid #c7d2fe;
-      border-radius: 9px;
-      padding: 9px;
-    }
-
-    .kpi small { color: var(--muted); font-size: 0.72rem; display: block; }
-    .kpi strong { color: var(--owner); font-size: 1rem; }
-
-    .rekap-row {
-      border-bottom: 1px solid var(--line);
-      padding: 7px 2px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .rekap-row:last-child { border-bottom: none; }
-
-    .rekap-info {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-wrap: wrap;
-      font-size: 0.82rem;
-    }
-
-    .rekap-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-
-    .rekap-card {
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 8px 10px;
-      margin-bottom: 8px;
-      background: #fff;
-    }
-
-    .announcement-box {
-      background: #eef2ff;
-      border-left: 4px solid var(--owner);
-      border-radius: 8px;
-      padding: 9px 11px;
-      margin-bottom: 10px;
-      font-size: 0.85rem;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 1px 6px;
-      border-radius: 999px;
-      font-size: 0.68rem;
-      font-weight: 700;
-    }
-
-    .badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
-    .badge.dp { background: var(--warn-bg); color: var(--warn-ink); }
-    .badge.unpaid { background: var(--danger-bg); color: var(--danger-ink); }
-
-    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th, td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-    th { color: var(--muted); font-size: 0.71rem; text-transform: uppercase; }
-
-    .muted { color: var(--muted); font-size: 0.77rem; }
-    .hidden { display: none !important; }
-
-    .bottom-nav {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: var(--card);
-      border-top: 1px solid var(--line);
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      z-index: 30;
-    }
-
-    .bottom-nav button {
-      border: none;
-      border-radius: 0;
-      padding: 10px 4px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      background: #fff;
-      color: var(--muted);
-    }
-
-    #navDropoff.active { background: var(--brand-soft); color: var(--brand); border-top: 3px solid var(--brand); }
-    #navRekap.active { background: var(--rekap-soft); color: var(--rekap); border-top: 3px solid var(--rekap); }
-    #navOwner.active { background: var(--owner-soft); color: var(--owner); border-top: 3px solid var(--owner); }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-      z-index: 60;
-    }
-
-    .modal-backdrop.open { display: flex; }
-
-    .modal-box {
-      background: #fff;
-      border-radius: 12px;
-      max-width: 440px;
-      width: 100%;
-      max-height: 92vh;
-      overflow-y: auto;
-      padding: 14px;
-    }
-
-    .nota-png-preview {
-      display: block;
-      max-width: 100%;
-      margin: 8px auto;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-    }
-
-    .thermal-print-only {
-      display: none;
-    }
-
-    .qris-thumb {
-      max-width: 135px;
-      max-height: 135px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      display: block;
-      margin: 6px auto;
-    }
-
-    @media print {
-      body * { visibility: hidden; }
-      #thermalPrintArea, #thermalPrintArea * { visibility: visible; }
-      #thermalPrintArea {
-        display: block;
-        position: fixed;
-        left: 0;
-        top: 0;
-        width: 58mm;
-        font-family: "Courier New", Courier, monospace;
-        font-size: 11px;
-        color: #000;
-        background: #fff;
-      }
-      #thermalPrintArea.w80 { width: 80mm; }
-    }
-  </style>
-</head>
-<body>
-  <section id="loginScreen" class="login-wrap">
-    <div class="login-card">
-      <div class="brand-head">
-        <div class="brand-logo">LT</div>
-        <h1>Laundry Tanyoe</h1>
-        <p>Aplikasi Laundry yang Mudah, Detail dan Ringkas</p>
-      </div>
-
-      <div class="field">
-        <label for="loginUsername">Username</label>
-        <input id="loginUsername" type="text" autocomplete="username" onkeydown="if(event.key==='Enter') handleLogin()" />
-      </div>
-      <div class="field">
-        <label for="loginPassword">Password</label>
-        <input id="loginPassword" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter') handleLogin()" />
-      </div>
-      <button type="button" id="btnLoginSubmit" class="primary" style="width:100%; padding:10px;" onclick="handleLogin()">Masuk</button>
-    </div>
-
-    <div class="login-footer-note">
-      For more info, WhatsApp to IDEA
-      <a href="https://wa.me/628116885928?text=Halo%20IDEA%2C%20saya%20ingin%20info%20Laundry%20Tanyoe" target="_blank" rel="noopener">08116885928</a>
-    </div>
-  </section>
-
-  <div id="clientShell" class="app-shell hidden">
-    <header>
-      <div class="hdr-inner">
-        <div class="hdr-title">
-          <h1 id="hdrLaundryName" style="color:var(--brand);">Laundry Tanyoe</h1>
-          <div id="hdrClock" class="hdr-sub">Memuat waktu...</div>
-        </div>
-        <div class="row">
-          <button type="button" class="sm" onclick="reloadClientBundle()">Muat Ulang</button>
-          <button type="button" class="sm" onclick="logoutAll()">Keluar</button>
-        </div>
-      </div>
-    </header>
-
-    <main>
-      <section id="pageDropoff">
-        <div class="grid-2">
-          <div class="card">
-            <h2>Data Pelanggan</h2>
-            <div class="field">
-              <label for="custName">Nama Pelanggan</label>
-              <input id="custName" type="text" placeholder="Ketik nama atau HP..." autocomplete="off" oninput="onCustomerTyping()" onfocus="onCustomerTyping()" />
-              <div id="custSuggestions" class="suggestions"></div>
-            </div>
-            <div class="field">
-              <label for="custPhone">No. WhatsApp</label>
-              <input id="custPhone" type="tel" placeholder="0812xxxxxxxx" />
-            </div>
-            <div class="field">
-              <label for="parfumSelect">Parfum</label>
-              <select id="parfumSelect"></select>
-            </div>
-            <div class="field">
-              <label for="photoInput">Foto Cucian (Opsional)</label>
-              <input id="photoInput" type="file" accept="image/*" capture="environment" onchange="handlePhoto(event)" />
-              <img id="photoPreview" class="photo-preview" alt="Foto cucian" />
-            </div>
-            <div class="field">
-              <label for="notesInput">Catatan</label>
-              <input id="notesInput" type="text" placeholder="Catatan khusus..." />
-            </div>
-          </div>
-
-          <div class="card">
-            <h2>Jenis Cucian</h2>
-            <div class="row" style="margin-bottom:8px;">
-              <select id="servicePicker" class="grow"></select>
-              <button type="button" class="primary sm" onclick="addLine()">+ Tambah</button>
-            </div>
-            <div id="linesList"></div>
-
-            <label style="margin-top:8px;">Pembayaran</label>
-            <div class="pay-btn-group">
-              <button type="button" id="btnPayLunas" class="pay-btn active" onclick="setPayStatus('LUNAS')">Lunas</button>
-              <button type="button" id="btnPayDp" class="pay-btn" onclick="setPayStatus('DP')">DP</button>
-              <button type="button" id="btnPayUnpaid" class="pay-btn" onclick="setPayStatus('BELUM_LUNAS')">Belum Lunas</button>
-            </div>
-
-            <div id="dpInputBox" class="field hidden">
-              <label for="dpInput">Nominal DP (Rp)</label>
-              <input id="dpInput" type="number" min="0" step="1000" value="0" oninput="renderCalc()" />
-            </div>
-
-            <div class="summary-box">
-              <div class="sum-line"><span>Total</span><strong id="sumTotal">Rp 0</strong></div>
-              <div class="sum-line"><span class="muted">Dibayar</span><span id="sumPaid">Rp 0</span></div>
-              <div class="sum-line"><span><strong>Sisa</strong></span><strong id="sumDue" style="color:var(--danger-ink);">Rp 0</strong></div>
-              <div class="sum-line"><span class="muted">Estimasi Selesai</span><span id="sumEst" class="muted">-</span></div>
-            </div>
-
-            <div class="row">
-              <button type="button" id="btnSaveOrder" class="primary grow" onclick="saveOrder()">Simpan & Buat Faktur</button>
-              <button type="button" onclick="resetForm()">Reset</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="pageRekap" class="hidden">
-        <div class="card">
-          <h2 style="color:var(--rekap);">Rekap Cucian</h2>
-          <div class="field">
-            <input id="rekapSearch" type="text" placeholder="Cari nama, no. HP, atau No INV..." oninput="renderRekap()" />
-          </div>
-          <div id="rekapList"></div>
-        </div>
-      </section>
-
-      <section id="pageOwner" class="hidden">
-        <div class="subtabs">
-          <button type="button" id="subRekap" class="active" onclick="showOwnerSub('rekap')">1. Rekap & Analitik</button>
-          <button type="button" id="subRiwayat" onclick="showOwnerSub('riwayat')">2. Riwayat Cucian</button>
-          <button type="button" id="subPengaturan" onclick="showOwnerSub('pengaturan')">3. Pengaturan</button>
-          <button type="button" id="subTarif" onclick="showOwnerSub('tarif')">4. Pengaturan Tarif</button>
-          <button type="button" id="subSubscribe" onclick="showOwnerSub('subscribe')">5. Subscribe</button>
-        </div>
-
-        <div id="ownerSubRekap">
-          <div class="card">
-            <div class="row" style="justify-content:space-between; margin-bottom:8px;">
-              <h2 style="margin:0; color:var(--owner);">Rekap & Analitik</h2>
-              <input id="ownerMonth" type="month" style="max-width:155px;" onchange="renderOwner()" />
-            </div>
-            <div class="kpis" id="ownerKpis"></div>
-            <div class="grid-2">
-              <div>
-                <h3>Top Customer</h3>
-                <table><thead><tr><th>Nama</th><th>Order</th><th>Total</th></tr></thead><tbody id="tblTopCust"></tbody></table>
-              </div>
-              <div>
-                <h3>Missed Customer (&ge; 14 Hari)</h3>
-                <table><thead><tr><th>Nama</th><th>Terakhir</th><th>WA</th></tr></thead><tbody id="tblMissedCust"></tbody></table>
-              </div>
-            </div>
-            <div class="grid-2" style="margin-top:12px;">
-              <div>
-                <h3>Parfum Terfavorit</h3>
-                <table><thead><tr><th>Parfum</th><th>Jumlah</th></tr></thead><tbody id="tblParfum"></tbody></table>
-              </div>
-              <div>
-                <h3>Peak Hour (07.00 - 22.00)</h3>
-                <table><thead><tr><th>Hari & Rentang 3 Jam</th><th>Order</th></tr></thead><tbody id="tblPeak"></tbody></table>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="ownerSubRiwayat" class="hidden">
-          <div class="card">
-            <h2 style="color:var(--owner);">Riwayat Cucian</h2>
-            <div id="historyList"></div>
-          </div>
-        </div>
-
-        <div id="ownerSubPengaturan" class="hidden">
-          <div class="card">
-            <h2 style="color:var(--owner);">Pengaturan</h2>
-            <div class="grid-2">
-              <div>
-                <div class="field"><label for="setLaundryName">Nama Laundry</label><input id="setLaundryName" type="text" /></div>
-                <div class="field"><label for="setBankInfo">No. Rekening (DP / Belum Lunas)</label><input id="setBankInfo" type="text" /></div>
-                <div class="field"><label for="setParfums">Daftar Parfum (pisahkan koma)</label><input id="setParfums" type="text" /></div>
-                <div class="field"><label for="setMissedMsg">Pesan WA Missed Customer</label><textarea id="setMissedMsg" rows="2"></textarea></div>
-              </div>
-              <div>
-                <div class="field">
-                  <label for="setQrisFile">QRIS Outlet (DP / Belum Lunas)</label>
-                  <input id="setQrisFile" type="file" accept="image/*" onchange="handleQrisFile(event)" />
-                  <img id="setQrisPreview" class="qris-thumb" alt="QRIS Outlet" />
-                </div>
-              </div>
-            </div>
-            <button type="button" class="indigo" onclick="saveSettings()">Simpan Pengaturan</button>
-          </div>
-        </div>
-
-        <div id="ownerSubTarif" class="hidden">
-          <div class="card">
-            <h2 style="color:var(--owner);">Pengaturan Tarif</h2>
-            <div id="svcEditor"></div>
-            <div class="row" style="margin-top:8px;">
-              <input id="addSvcName" class="grow" type="text" placeholder="Nama layanan" />
-              <select id="addSvcUnit" style="max-width:100px;">
-                <option value="kg">kg</option>
-                <option value="pcs">pcs</option>
-                <option value="pasang">pasang</option>
-              </select>
-              <input id="addSvcPrice" type="number" min="0" step="500" placeholder="Harga" style="max-width:100px;" />
-              <input id="addSvcDays" type="number" min="0" max="14" value="2" style="max-width:65px;" />
-              <button type="button" class="sm indigo" onclick="addSvcEditor()">+ Tarif</button>
-            </div>
-            <div class="row" style="margin-top:10px;">
-              <button type="button" class="indigo" onclick="saveTariffs()">Simpan Tarif</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="ownerSubSubscribe" class="hidden">
-          <div class="card">
-            <h2 style="color:var(--owner);">Subscribe</h2>
-            <div id="ideaBroadcastList"></div>
-
-            <div class="grid-2">
-              <div class="summary-box" style="margin-bottom:0;">
-                <div class="sum-line"><span>Paket Aktif</span><strong id="subPlanName">-</strong></div>
-                <div class="sum-line"><span>Berlaku Sampai</span><strong id="subExpires">-</strong></div>
-                <div class="sum-line"><span>Status</span><span class="badge ok" id="subStatusBadge">-</span></div>
-                <div class="sum-line"><span>Rekening IDEA</span><span id="subBankIdea" class="muted">-</span></div>
-                <div id="subPlanCatalog" class="muted" style="margin-top:6px;"></div>
-                <div id="subQrisBox" style="margin-top:6px; text-align:center;"></div>
-              </div>
-
-              <div class="summary-box" style="margin-bottom:0;">
-                <h3>Perpanjang / Upgrade Langganan</h3>
-                <div class="field">
-                  <label for="reqSubPlan">Pilih Paket (dari Paket & Harga IDEA)</label>
-                  <select id="reqSubPlan"></select>
-                </div>
-                <div class="field">
-                  <label for="reqSubProof">Upload Bukti Bayar</label>
-                  <input id="reqSubProof" type="file" accept="image/*" onchange="handleSubProof(event)" />
-                  <img id="reqSubProofPreview" class="photo-preview" alt="Bukti bayar" />
-                </div>
-                <div class="field">
-                  <label for="reqSubNotes">Catatan (Opsional)</label>
-                  <input id="reqSubNotes" type="text" placeholder="Misal: transfer an. outlet" />
-                </div>
-                <button type="button" id="btnSubmitSubReq" class="indigo" onclick="submitSubRequest()">Kirim Request Langganan</button>
-                <div id="subRequestStatusList" style="margin-top:8px;"></div>
-              </div>
-            </div>
-
-            <div class="card" style="margin-top:10px; margin-bottom:0;">
-              <label for="feedbackText">Masukan / Saran / Komplain ke IDEA</label>
-              <textarea id="feedbackText" rows="2"></textarea>
-              <div class="row" style="margin-top:6px;">
-                <button type="button" class="indigo sm" onclick="submitFeedback()">Kirim Masukan</button>
-              </div>
-              <div id="feedbackSentList" style="margin-top:8px;"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <nav class="bottom-nav">
-      <button type="button" id="navDropoff" class="active" onclick="showPage('dropoff')">Drop-Off</button>
-      <button type="button" id="navRekap" onclick="showPage('rekap')">Rekap Cucian</button>
-      <button type="button" id="navOwner" onclick="showPage('owner')">Owner</button>
-    </nav>
-  </div>
-
-  <div id="saShell" class="hidden" style="padding-bottom:32px;">
-    <header style="background:#172554; color:#fff;">
-      <div class="hdr-inner">
-        <div class="hdr-title">
-          <h1>Super Admin IDEA — Laundry Tanyoe</h1>
-          <div class="hdr-sub" style="color:#bfdbfe;">CV Inovasi Digital Edukasi Aceh</div>
-        </div>
-        <div class="row">
-          <button type="button" class="sm" onclick="reloadSaDashboard()">Muat Ulang</button>
-          <button type="button" class="sm" onclick="logoutAll()">Keluar</button>
-        </div>
-      </div>
-    </header>
-
-    <main>
-      <div class="kpis" id="saKpis"></div>
-
-      <div class="subtabs sa">
-        <button type="button" id="saTabClients" class="active" onclick="showSaTab('clients')">1. Client & Subscription</button>
-        <button type="button" id="saTabPlans" onclick="showSaTab('plans')">2. Paket & Harga</button>
-        <button type="button" id="saTabBroadcast" onclick="showSaTab('broadcast')">3. Broadcast & Masukan</button>
-        <button type="button" id="saTabAuth" onclick="showSaTab('auth')">4. Auth User</button>
-      </div>
-
-      <section id="saViewClients">
-        <div class="card">
-          <h2>Request Langganan Masuk (Perlu Approve)</h2>
-          <div id="saSubRequestsList"></div>
-        </div>
-
-        <div class="card">
-          <h2>Tambah Client Baru</h2>
-          <div class="grid-2">
-            <div>
-              <div class="row">
-                <div class="field grow"><label for="saNewCode">Kode Unik</label><input id="saNewCode" type="text" placeholder="tanyoe_lamara" /></div>
-                <div class="field grow"><label for="saNewLaundry">Nama Laundry</label><input id="saNewLaundry" type="text" /></div>
-              </div>
-              <div class="row">
-                <div class="field grow"><label for="saNewOwner">Kontak</label><input id="saNewOwner" type="text" /></div>
-                <div class="field grow">
-                  <label for="saNewPlan">Paket Awal</label>
-                  <select id="saNewPlan">
-                    <option value="FREEMIUM_30D">Freemium 1 Bulan</option>
-                    <option value="MONTHLY">Bulanan</option>
-                    <option value="YEARLY">Tahunan</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-            <div>
-              <div class="row">
-                <div class="field grow"><label for="saNewUser">Username</label><input id="saNewUser" type="text" /></div>
-                <div class="field grow"><label for="saNewPass">Password</label><input id="saNewPass" type="text" /></div>
-              </div>
-              <button type="button" class="sa-btn" onclick="saCreateClient()">+ Tambah Client</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Daftar Client & Kesehatan Tabel</h2>
-          <div style="overflow-x:auto;">
-            <table>
-              <thead>
-                <tr><th>Client</th><th>Kesehatan</th><th>Subscription</th><th>Rekap</th><th>Aksi</th></tr>
-              </thead>
-              <tbody id="saClientsBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section id="saViewPlans" class="hidden">
-        <div class="card">
-          <h2>Jenis Paket & Harga Langganan (Sumber Pilihan di Tab Subscribe Client)</h2>
-          <div id="saPlansEditor"></div>
-
-          <div class="row" style="margin-top:10px; background:#f8fafc; border:1px solid var(--line); border-radius:9px; padding:8px;">
-            <input id="addPlanCode" type="text" placeholder="Kode (mis. QUARTERLY)" style="max-width:155px; padding:7px;" />
-            <input id="addPlanName" class="grow" type="text" placeholder="Nama paket (mis. 3 Bulan)" style="padding:7px;" />
-            <input id="addPlanPrice" type="number" min="0" step="1000" placeholder="Harga (Rp)" style="max-width:125px; padding:7px;" />
-            <input id="addPlanDays" type="number" min="1" value="30" placeholder="Hari" style="max-width:80px; padding:7px;" />
-            <button type="button" class="sa-btn sm" onclick="addSaPlan()">+ Tambah Paket</button>
-          </div>
-
-          <div class="row" style="margin-top:10px;">
-            <button type="button" id="btnSaveSaPlans" class="sa-btn" onclick="saSavePlans()">Simpan Paket & Harga</button>
-          </div>
-        </div>
-      </section>
-
-      <section id="saViewBroadcast" class="hidden">
-        <div class="grid-2">
-          <div class="card">
-            <h2>Kirim Broadcast</h2>
-            <div class="field"><label for="saBcTarget">Target</label><select id="saBcTarget"></select></div>
-            <div class="field"><label for="saBcTitle">Judul</label><input id="saBcTitle" type="text" /></div>
-            <div class="field"><label for="saBcBody">Pesan</label><textarea id="saBcBody" rows="3"></textarea></div>
-            <button type="button" class="sa-btn" onclick="saSendBroadcast()">Kirim</button>
-            <div id="saBcHistory" style="margin-top:12px;"></div>
-          </div>
-          <div class="card">
-            <h2>Masukan / Komplain Client</h2>
-            <div id="saFeedbackList"></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="saViewAuth" class="hidden">
-        <div class="card">
-          <h2>Auth User Client</h2>
-          <div style="overflow-x:auto;">
-            <table>
-              <thead><tr><th>Outlet</th><th>Username</th><th>Password Baru</th><th>Status</th><th>Simpan</th></tr></thead>
-              <tbody id="saAuthBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <div id="notaModal" class="modal-backdrop" onclick="if(event.target===this) closeNota()">
-    <div class="modal-box">
-      <div class="row" style="justify-content:space-between; margin-bottom:6px;">
-        <h3 style="margin:0;">Faktur Cucian</h3>
-        <button type="button" class="sm" onclick="closeNota()">Tutup</button>
-      </div>
-      <div class="row" id="notaActionBar" style="margin-bottom:8px;">
-        <select id="thermalPaperSize" style="max-width:118px; padding:5px;" onchange="syncThermalWidth()">
-          <option value="w58">58mm</option>
-          <option value="w80">80mm</option>
-        </select>
-        <button type="button" class="primary sm" id="btnPrintThermal" onclick="window.print()">Print Thermal</button>
-        <button type="button" class="warn sm" id="btnSendWaText">Kirim WA</button>
-        <button type="button" class="sm" id="btnDownloadNotaPng">Unduh PNG</button>
-      </div>
-      <img id="notaPngImg" class="nota-png-preview" alt="Faktur PNG" />
-      <div id="notaPhotoBox"></div>
-    </div>
-  </div>
-
-  <div id="thermalPrintArea" class="thermal-print-only"></div>
-
-  <script>
+<script>
     const API_ENDPOINT = "/api/rpc";
     const SESSION_KEY = "laundrytanyoe_session_v1";
 
@@ -943,17 +26,23 @@
     }
 
     function esc(s) {
+      const str = String(s === null || s === undefined ? "" : s);
       const AMP = String.fromCharCode(38);
       const LT = String.fromCharCode(60);
       const GT = String.fromCharCode(62);
       const QUOT = String.fromCharCode(34);
       const APOS = String.fromCharCode(39);
-      return String(s || "")
-        .replaceAll(AMP, AMP + "amp;")
-        .replaceAll(LT, AMP + "lt;")
-        .replaceAll(GT, AMP + "gt;")
-        .replaceAll(QUOT, AMP + "quot;")
-        .replaceAll(APOS, AMP + "#39;");
+      let out = "";
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charAt(i);
+        if (ch === AMP) out += AMP + "amp;";
+        else if (ch === LT) out += AMP + "lt;";
+        else if (ch === GT) out += AMP + "gt;";
+        else if (ch === QUOT) out += AMP + "quot;";
+        else if (ch === APOS) out += AMP + "#39;";
+        else out += ch;
+      }
+      return out;
     }
 
     function updateClock() {
@@ -962,22 +51,41 @@
       const tgl = now.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
       const jam = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
       const el = document.getElementById("hdrClock");
-      if (el) el.textContent = `${hari}, ${tgl} • ${jam}`;
+      if (el) el.textContent = hari + ", " + tgl + " • " + jam;
     }
     setInterval(updateClock, 15000);
 
+    function bindLoginEvents() {
+      const uInput = document.getElementById("loginUsername");
+      const pInput = document.getElementById("loginPassword");
+      const btn = document.getElementById("btnLoginSubmit");
+      if (uInput && !uInput.dataset.boundEnter) {
+        uInput.dataset.boundEnter = "1";
+        uInput.addEventListener("keydown", (e) => { if (e.key === "Enter") handleLogin(); });
+      }
+      if (pInput && !pInput.dataset.boundEnter) {
+        pInput.dataset.boundEnter = "1";
+        pInput.addEventListener("keydown", (e) => { if (e.key === "Enter") handleLogin(); });
+      }
+      if (btn && !btn.dataset.boundClick) {
+        btn.dataset.boundClick = "1";
+        btn.addEventListener("click", handleLogin);
+      }
+    }
+
     window.addEventListener("DOMContentLoaded", async () => {
+      bindLoginEvents();
       initListDelegates();
       try {
         const raw = localStorage.getItem(SESSION_KEY);
         if (!raw) return;
         session = JSON.parse(raw);
-        if (session?.role === "CLIENT" && session?.tenant_id) {
+        if (session && session.role === "CLIENT" && session.tenant_id) {
           await enterClientPortal();
-        } else if (session?.role === "SA") {
+        } else if (session && session.role === "SA") {
           await enterSaPortal();
         }
-      } catch {
+      } catch (e) {
         localStorage.removeItem(SESSION_KEY);
       }
     });
@@ -1048,7 +156,7 @@
           if (!btn) return;
           const act = btn.dataset.act;
           const oid = btn.dataset.id;
-          const o = (clientData?.orders || []).find(x => String(x.id) === String(oid));
+          const o = (clientData && clientData.orders ? clientData.orders : []).find(x => String(x.id) === String(oid));
           if (!o) return;
 
           if (act === "nota") openNotaModal(o, "FULL");
@@ -1064,22 +172,22 @@
         histBox.addEventListener("click", (e) => {
           const btn = e.target.closest("button[data-act='nota-hist']");
           if (!btn) return;
-          const o = (clientData?.orders || []).find(x => String(x.id) === String(btn.dataset.id));
+          const o = (clientData && clientData.orders ? clientData.orders : []).find(x => String(x.id) === String(btn.dataset.id));
           if (o) openNotaModal(o, "VIEW_ONLY");
         });
       }
     }
 
     async function reloadClientBundle() {
-      if (!session?.tenant_id) return;
+      if (!session || !session.tenant_id) return;
       const res = await callRpc("tenant_bundle", { p_tenant_id: session.tenant_id });
       if (!res.ok) return alert(res.message || "Gagal memuat data.");
       clientData = res;
       document.getElementById("hdrLaundryName").textContent = clientData.tenant.laundryName;
       document.getElementById("parfumSelect").innerHTML =
-        (clientData.tenant.parfums || []).map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+        (clientData.tenant.parfums || []).map(p => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join("");
       document.getElementById("servicePicker").innerHTML =
-        (clientData.services || []).map(s => `<option value="${s.id}">${esc(s.name)} (${rp(s.price)}/${esc(s.unit)})</option>`).join("");
+        (clientData.services || []).map(s => '<option value="' + s.id + '">' + esc(s.name) + ' (' + rp(s.price) + '/' + esc(s.unit) + ')</option>').join("");
       renderLines();
       renderCalc();
       if (!document.getElementById("ownerSubSubscribe").classList.contains("hidden")) {
@@ -1117,12 +225,12 @@
         c.name.toLowerCase().includes(q) || (c.phone || "").includes(q)
       );
       if (!q && list.length === 0) return box.classList.remove("open");
-      box.innerHTML = list.slice(0, 6).map(c => `
-        <div class="suggestion-item" onclick="pickCustomer(${c.id})">
-          <div><strong>${esc(c.name)}</strong> <span class="muted">${esc(c.phone || "-")}</span></div>
-          <span class="muted">${esc((c.lastDrop || "-").slice(0, 10))}</span>
-        </div>
-      `).join("");
+      box.innerHTML = list.slice(0, 6).map(c =>
+        '<div class="suggestion-item" onclick="pickCustomer(' + c.id + ')">' +
+          '<div><strong>' + esc(c.name) + '</strong> <span class="muted">' + esc(c.phone || "-") + '</span></div>' +
+          '<span class="muted">' + esc((c.lastDrop || "-").slice(0, 10)) + '</span>' +
+        '</div>'
+      ).join("");
       box.classList.toggle("open", list.length > 0);
     }
 
@@ -1178,17 +286,17 @@
         el.innerHTML = '<p class="muted">Belum ada item. Tekan <strong>+ Tambah</strong>.</p>';
         return;
       }
-      el.innerHTML = lines.map(l => `
-        <div class="line-card">
-          <div><strong>${esc(l.name)}</strong> <span class="muted">${rp(l.price_rp)}/${esc(l.unit)}</span></div>
-          <div class="qty-box">
-            <input type="number" step="${l.unit === "kg" ? "0.1" : "1"}" min="0" value="${l.qty}" oninput="changeQty('${l.uid}', this.value)" />
-            <span class="muted">${esc(l.unit)}</span>
-            <strong>${rp(l.qty * l.price_rp)}</strong>
-            <button type="button" class="danger sm" onclick="removeLine('${l.uid}')">x</button>
-          </div>
-        </div>
-      `).join("");
+      el.innerHTML = lines.map(l =>
+        '<div class="line-card">' +
+          '<div><strong>' + esc(l.name) + '</strong> <span class="muted">' + rp(l.price_rp) + '/' + esc(l.unit) + '</span></div>' +
+          '<div class="qty-box">' +
+            '<input type="number" step="' + (l.unit === "kg" ? "0.1" : "1") + '" min="0" value="' + l.qty + '" oninput="changeQty(\'' + l.uid + '\', this.value)" />' +
+            '<span class="muted">' + esc(l.unit) + '</span>' +
+            '<strong>' + rp(l.qty * l.price_rp) + '</strong>' +
+            '<button type="button" class="danger sm" onclick="removeLine(\'' + l.uid + '\')">x</button>' +
+          '</div>' +
+        '</div>'
+      ).join("");
     }
 
     function setPayStatus(st) {
@@ -1335,36 +443,36 @@
       const due = Math.max(0, Number(o.total || 0) - Number(o.paidAmount || 0));
       const showPay = o.payStatus === "DP" || o.payStatus === "BELUM_LUNAS";
       const itemLines = (o.items || []).length
-        ? o.items.map(i => `${i.name} (${i.qty} ${i.unit}) = ${rp(i.qty * i.price)}`)
+        ? o.items.map(i => i.name + " (" + i.qty + " " + i.unit + ") = " + rp(i.qty * i.price))
         : ["-"];
 
       return [
         clientData.tenant.laundryName,
-        `No ${o.code} - ${o.customerName}`,
-        `Masuk: ${(o.dropAt || "").replace("T", " ")}`,
-        `Estimasi Selesai: ${(o.estDoneAt || "").replace("T", " ")}`,
-        `Parfum: ${o.parfum || "-"}`,
-        `Catatan: ${o.notes || "-"}`,
+        "No " + o.code + " - " + o.customerName,
+        "Masuk: " + (o.dropAt || "").replace("T", " "),
+        "Estimasi Selesai: " + (o.estDoneAt || "").replace("T", " "),
+        "Parfum: " + (o.parfum || "-"),
+        "Catatan: " + (o.notes || "-"),
         "",
         ...itemLines,
         "",
-        `Total: ${rp(o.total)}`,
-        `Dibayar: ${rp(o.paidAmount)} (${o.payStatus})`,
-        ...(due > 0 ? [`Sisa: ${rp(due)}`] : []),
-        ...(showPay && clientData.tenant.bankInfo ? [`Rekening: ${clientData.tenant.bankInfo}`] : [])
+        "Total: " + rp(o.total),
+        "Dibayar: " + rp(o.paidAmount) + " (" + o.payStatus + ")",
+        ...(due > 0 ? ["Sisa: " + rp(due)] : []),
+        ...(showPay && clientData.tenant.bankInfo ? ["Rekening: " + clientData.tenant.bankInfo] : [])
       ].join("\n");
     }
 
     function sendInvoiceTextWa(o) {
       const txt = buildInvoiceText(o);
       const num = cleanPhone(o.customerPhone);
-      window.open(num ? `https://wa.me/${num}?text=${encodeURIComponent(txt)}` : `https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener");
+      window.open(num ? "https://wa.me/" + num + "?text=" + encodeURIComponent(txt) : "https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
     }
 
     function sendWaDone(o) {
-      const msg = `Halo ${o.customerName}, cucian Anda (${o.code} - ${clientData.tenant.laundryName}) sudah selesai dan sudah dapat diambil.`;
+      const msg = "Halo " + o.customerName + ", cucian Anda (" + o.code + " - " + clientData.tenant.laundryName + ") sudah selesai dan sudah dapat diambil.";
       const num = cleanPhone(o.customerPhone);
-      window.open(num ? `https://wa.me/${num}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+      window.open(num ? "https://wa.me/" + num + "?text=" + encodeURIComponent(msg) : "https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
     }
 
     function renderNotaCanvas(o, done) {
@@ -1405,7 +513,7 @@
       document.getElementById("notaActionBar").classList.toggle("hidden", !isFull);
 
       const txt = buildInvoiceText(order);
-      document.getElementById("thermalPrintArea").innerHTML = `<pre style="margin:0; white-space:pre-wrap;">${esc(txt)}</pre>`;
+      document.getElementById("thermalPrintArea").innerHTML = '<pre style="margin:0; white-space:pre-wrap;">' + esc(txt) + '</pre>';
       syncThermalWidth();
 
       renderNotaCanvas(order, (dataUrl) => {
@@ -1414,7 +522,7 @@
       });
 
       document.getElementById("notaPhotoBox").innerHTML = order.photo
-        ? `<img src="${order.photo}" class="photo-preview" style="display:block; margin:6px auto;" alt="Foto cucian" />`
+        ? '<img src="' + order.photo + '" class="photo-preview" style="display:block; margin:6px auto;" alt="Foto cucian" />'
         : "";
 
       document.getElementById("btnSendWaText").onclick = () => sendInvoiceTextWa(order);
@@ -1422,7 +530,7 @@
         if (!currentNotaDataUrl) return;
         const a = document.createElement("a");
         a.href = currentNotaDataUrl;
-        a.download = `Nota-${order.code}.png`;
+        a.download = "Nota-" + order.code + ".png";
         a.click();
       };
 
@@ -1458,24 +566,24 @@
         const badge = o.payStatus === "LUNAS"
           ? '<span class="badge ok">LUNAS</span>'
           : o.payStatus === "DP"
-            ? `<span class="badge dp">DP ${rp(due)}</span>`
+            ? '<span class="badge dp">DP ' + rp(due) + '</span>'
             : '<span class="badge unpaid">BELUM LUNAS</span>';
 
-        return `
-          <div class="rekap-row">
-            <div class="rekap-info">
-              <strong>${esc(o.customerName)}</strong>
-              <span class="muted">${esc(o.code)}</span>
-              ${badge}
-            </div>
-            <div class="rekap-actions">
-              <button type="button" class="xs" data-act="nota" data-id="${esc(o.id)}">Nota</button>
-              <button type="button" class="xs warn" data-act="wa-faktur" data-id="${esc(o.id)}">WA Faktur</button>
-              <button type="button" class="xs done-wa" data-act="wa-selesai" data-id="${esc(o.id)}">WA Selesai</button>
-              <button type="button" class="primary xs" data-act="serahkan" data-id="${esc(o.id)}">Serahkan</button>
-            </div>
-          </div>
-        `;
+        return (
+          '<div class="rekap-row">' +
+            '<div class="rekap-info">' +
+              '<strong>' + esc(o.customerName) + '</strong>' +
+              '<span class="muted">' + esc(o.code) + '</span>' +
+              badge +
+            '</div>' +
+            '<div class="rekap-actions">' +
+              '<button type="button" class="xs" data-act="nota" data-id="' + esc(o.id) + '">Nota</button>' +
+              '<button type="button" class="xs warn" data-act="wa-faktur" data-id="' + esc(o.id) + '">WA Faktur</button>' +
+              '<button type="button" class="xs done-wa" data-act="wa-selesai" data-id="' + esc(o.id) + '">WA Selesai</button>' +
+              '<button type="button" class="primary xs" data-act="serahkan" data-id="' + esc(o.id) + '">Serahkan</button>' +
+            '</div>' +
+          '</div>'
+        );
       }).join("");
     }
 
@@ -1499,12 +607,11 @@
       const mOrders = orders.filter(o => (o.dropAt || "").startsWith(month));
       const tOrders = orders.filter(o => (o.dropAt || "").startsWith(today));
 
-      document.getElementById("ownerKpis").innerHTML = `
-        <div class="kpi"><small>Omzet Hari Ini</small><strong>${rp(tOrders.reduce((s, o) => s + o.total, 0))}</strong></div>
-        <div class="kpi"><small>Omzet (${month})</small><strong>${rp(mOrders.reduce((s, o) => s + o.total, 0))}</strong></div>
-        <div class="kpi"><small>Uang Masuk</small><strong>${rp(mOrders.reduce((s, o) => s + o.paidAmount, 0))}</strong></div>
-        <div class="kpi"><small>Belum Lunas</small><strong>${rp(mOrders.reduce((s, o) => s + Math.max(0, o.total - o.paidAmount), 0))}</strong></div>
-      `;
+      document.getElementById("ownerKpis").innerHTML =
+        '<div class="kpi"><small>Omzet Hari Ini</small><strong>' + rp(tOrders.reduce((s, o) => s + o.total, 0)) + '</strong></div>' +
+        '<div class="kpi"><small>Omzet (' + month + ')</small><strong>' + rp(mOrders.reduce((s, o) => s + o.total, 0)) + '</strong></div>' +
+        '<div class="kpi"><small>Uang Masuk</small><strong>' + rp(mOrders.reduce((s, o) => s + o.paidAmount, 0)) + '</strong></div>' +
+        '<div class="kpi"><small>Belum Lunas</small><strong>' + rp(mOrders.reduce((s, o) => s + Math.max(0, o.total - o.paidAmount), 0)) + '</strong></div>';
 
       const cMap = {};
       orders.forEach(o => {
@@ -1514,26 +621,26 @@
       });
       const top5 = Object.values(cMap).sort((a, b) => b.total - a.total || b.cnt - a.cnt).slice(0, 5);
       document.getElementById("tblTopCust").innerHTML = top5.length
-        ? top5.map(c => `<tr><td>${esc(c.name)}</td><td>${c.cnt}x</td><td>${rp(c.total)}</td></tr>`).join("")
+        ? top5.map(c => '<tr><td>' + esc(c.name) + '</td><td>' + c.cnt + 'x</td><td>' + rp(c.total) + '</td></tr>').join("")
         : '<tr><td colspan="3" class="muted">Belum ada data.</td></tr>';
 
       const nowMs = Date.now();
       const missed = (clientData.customers || []).filter(c => !c.lastDrop || (nowMs - new Date(c.lastDrop).getTime()) / 86400000 >= 14);
       document.getElementById("tblMissedCust").innerHTML = missed.length
-        ? missed.map(c => `
-          <tr>
-            <td><strong>${esc(c.name)}</strong><br/><span class="muted">${esc(c.phone || "-")}</span></td>
-            <td>${esc((c.lastDrop || "-").slice(0, 10))}</td>
-            <td><button type="button" class="warn sm" onclick="pingMissed('${esc(c.phone || "")}')">WA</button></td>
-          </tr>
-        `).join("")
+        ? missed.map(c =>
+          '<tr>' +
+            '<td><strong>' + esc(c.name) + '</strong><br/><span class="muted">' + esc(c.phone || "-") + '</span></td>' +
+            '<td>' + esc((c.lastDrop || "-").slice(0, 10)) + '</td>' +
+            '<td><button type="button" class="warn sm" onclick="pingMissed(\'' + esc(c.phone || "") + '\')">WA</button></td>' +
+          '</tr>'
+        ).join("")
         : '<tr><td colspan="3" class="muted">Tidak ada missed customer.</td></tr>';
 
       const pMap = {};
       orders.forEach(o => { if (o.parfum) pMap[o.parfum] = (pMap[o.parfum] || 0) + 1; });
       const topParfum = Object.entries(pMap).sort((a, b) => b[1] - a[1]);
       document.getElementById("tblParfum").innerHTML = topParfum.length
-        ? topParfum.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}x</td></tr>`).join("")
+        ? topParfum.map(([k, v]) => '<tr><td>' + esc(k) + '</td><td>' + v + 'x</td></tr>').join("")
         : '<tr><td colspan="2" class="muted">Belum ada data.</td></tr>';
 
       const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
@@ -1545,35 +652,35 @@
         if (isNaN(dt.getTime())) return;
         const found = blocks.find(([start]) => dt.getHours() >= start && dt.getHours() < start + 3);
         if (!found) return;
-        const label = `${days[dt.getDay()]}, ${found[1]}`;
+        const label = days[dt.getDay()] + ", " + found[1];
         slotMap[label] = (slotMap[label] || 0) + 1;
       });
       const peak = Object.entries(slotMap).sort((a, b) => b[1] - a[1]);
       document.getElementById("tblPeak").innerHTML = peak.length
-        ? peak.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}x</td></tr>`).join("")
+        ? peak.map(([k, v]) => '<tr><td>' + esc(k) + '</td><td>' + v + 'x</td></tr>').join("")
         : '<tr><td colspan="2" class="muted">Belum ada data pada 07.00 - 22.00.</td></tr>';
     }
 
     function pingMissed(phone) {
       const msg = (clientData.tenant.missedCustomerMessage || "").trim();
       const num = cleanPhone(phone);
-      window.open(num ? `https://wa.me/${num}${msg ? `?text=${encodeURIComponent(msg)}` : ""}` : `https://wa.me/${msg ? `?text=${encodeURIComponent(msg)}` : ""}`, "_blank", "noopener");
+      window.open(num ? "https://wa.me/" + num + (msg ? "?text=" + encodeURIComponent(msg) : "") : "https://wa.me/" + (msg ? "?text=" + encodeURIComponent(msg) : ""), "_blank", "noopener");
     }
 
     function renderHistory() {
       initListDelegates();
       const box = document.getElementById("historyList");
-      const done = (clientData?.orders || []).filter(o => o.status === "SELESAI");
+      const done = (clientData && clientData.orders ? clientData.orders : []).filter(o => o.status === "SELESAI");
       box.innerHTML = done.length
-        ? done.map(o => `
-          <div class="rekap-row">
-            <div class="rekap-info">
-              <strong>${esc(o.customerName)}</strong>
-              <span class="muted">${esc(o.code)} • ${rp(o.total)}</span>
-            </div>
-            <button type="button" class="xs" data-act="nota-hist" data-id="${esc(o.id)}">Nota</button>
-          </div>
-        `).join("")
+        ? done.map(o =>
+          '<div class="rekap-row">' +
+            '<div class="rekap-info">' +
+              '<strong>' + esc(o.customerName) + '</strong>' +
+              '<span class="muted">' + esc(o.code) + ' • ' + rp(o.total) + '</span>' +
+            '</div>' +
+            '<button type="button" class="xs" data-act="nota-hist" data-id="' + esc(o.id) + '">Nota</button>' +
+          '</div>'
+        ).join("")
         : '<p class="muted">Belum ada riwayat cucian.</p>';
     }
 
@@ -1603,15 +710,15 @@
     }
 
     function renderSvcEditor() {
-      document.getElementById("svcEditor").innerHTML = (clientData.services || []).map((s, idx) => `
-        <div class="line-card">
-          <div><strong>${esc(s.name)}</strong> <span class="muted">(${esc(s.unit)}, ${s.days}h)</span></div>
-          <div class="row">
-            <input type="number" step="500" min="0" value="${s.price}" style="width:95px; padding:6px;" onchange="clientData.services[${idx}].price = Math.max(0, Number(this.value || 0))" />
-            <button type="button" class="danger sm" onclick="clientData.services.splice(${idx}, 1); renderSvcEditor()">Hapus</button>
-          </div>
-        </div>
-      `).join("");
+      document.getElementById("svcEditor").innerHTML = (clientData.services || []).map((s, idx) =>
+        '<div class="line-card">' +
+          '<div><strong>' + esc(s.name) + '</strong> <span class="muted">(' + esc(s.unit) + ', ' + s.days + 'h)</span></div>' +
+          '<div class="row">' +
+            '<input type="number" step="500" min="0" value="' + s.price + '" style="width:95px; padding:6px;" onchange="clientData.services[' + idx + '].price = Math.max(0, Number(this.value || 0))" />' +
+            '<button type="button" class="danger sm" onclick="clientData.services.splice(' + idx + ', 1); renderSvcEditor()">Hapus</button>' +
+          '</div>' +
+        '</div>'
+      ).join("");
     }
 
     function addSvcEditor() {
@@ -1636,7 +743,6 @@
       alert("Tarif tersimpan.");
     }
 
-    // Pilihan paket di tab Subscribe Client diambil eksklusif dari paket Super Admin (clientData.plans)
     function renderSubscribeTab() {
       const sub = clientData.subscription || {};
       const plans = Array.isArray(clientData.plans) ? clientData.plans : [];
@@ -1657,31 +763,31 @@
         selectEl.disabled = false;
         btnSubmit.disabled = false;
         selectEl.innerHTML = plans
-          .map(p => `<option value="${esc(p.id)}">${esc(p.name)} — ${rp(p.price)} (${Number(p.days || 30)} hari)</option>`)
+          .map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + ' — ' + rp(p.price) + ' (' + Number(p.days || 30) + ' hari)</option>')
           .join("");
         document.getElementById("subPlanCatalog").innerHTML =
           "<strong>Paket Tersedia (Super Admin IDEA):</strong><br/>" +
-          plans.map(p => `• ${esc(p.name)} — <strong>${rp(p.price)}</strong> (${Number(p.days || 30)} hari)`).join("<br/>");
+          plans.map(p => "• " + esc(p.name) + " — <strong>" + rp(p.price) + "</strong> (" + Number(p.days || 30) + " hari)").join("<br/>");
       }
 
       document.getElementById("subQrisBox").innerHTML = sub.subQrisImage
-        ? `<img src="${sub.subQrisImage}" class="qris-thumb" alt="QRIS IDEA" />`
+        ? '<img src="' + sub.subQrisImage + '" class="qris-thumb" alt="QRIS IDEA" />'
         : "";
 
-      document.getElementById("ideaBroadcastList").innerHTML = (sub.broadcasts || []).map(b => `
-        <div class="announcement-box">
-          <strong>${esc(b.title)}</strong> <span class="muted">(${esc(b.createdAt)})</span>
-          <div>${esc(b.body)}</div>
-        </div>
-      `).join("");
+      document.getElementById("ideaBroadcastList").innerHTML = (sub.broadcasts || []).map(b =>
+        '<div class="announcement-box">' +
+          '<strong>' + esc(b.title) + '</strong> <span class="muted">(' + esc(b.createdAt) + ')</span>' +
+          '<div>' + esc(b.body) + '</div>' +
+        '</div>'
+      ).join("");
 
-      document.getElementById("subRequestStatusList").innerHTML = (sub.requests || []).map(r => `
-        <div class="muted" style="margin-top:4px;">• ${esc(r.planName)} (${rp(r.amount)}) — <strong>${esc(r.status)}</strong></div>
-      `).join("");
+      document.getElementById("subRequestStatusList").innerHTML = (sub.requests || []).map(r =>
+        '<div class="muted" style="margin-top:4px;">• ' + esc(r.planName) + ' (' + rp(r.amount) + ') — <strong>' + esc(r.status) + '</strong></div>'
+      ).join("");
 
-      document.getElementById("feedbackSentList").innerHTML = (sub.feedbacks || []).map(f => `
-        <div class="muted" style="margin-top:4px;">• [${esc(f.at)}] (${esc(f.status)}) ${esc(f.text)}</div>
-      `).join("");
+      document.getElementById("feedbackSentList").innerHTML = (sub.feedbacks || []).map(f =>
+        '<div class="muted" style="margin-top:4px;">• [' + esc(f.at) + '] (' + esc(f.status) + ') ' + esc(f.text) + '</div>'
+      ).join("");
     }
 
     async function submitSubRequest() {
@@ -1715,7 +821,6 @@
       alert("Terkirim ke IDEA.");
     }
 
-    // ==================== SUPER ADMIN IDEA ====================
     async function reloadSaDashboard() {
       const res = await callRpc("sa_dashboard", {});
       if (!res.ok) return alert("Gagal memuat dashboard Super Admin.");
@@ -1726,12 +831,11 @@
       const totalOmzet = tenants.reduce((s, t) => s + Number(t.totalOmzet || 0), 0);
       const pendingReq = (saData.subRequests || []).filter(r => r.status === "PENDING").length;
 
-      document.getElementById("saKpis").innerHTML = `
-        <div class="kpi"><small>Total Client</small><strong>${tenants.length}</strong></div>
-        <div class="kpi"><small>Request Langganan</small><strong>${pendingReq} Pending</strong></div>
-        <div class="kpi"><small>Total Transaksi</small><strong>${totalOrders}</strong></div>
-        <div class="kpi"><small>Akumulasi Omzet</small><strong>${rp(totalOmzet)}</strong></div>
-      `;
+      document.getElementById("saKpis").innerHTML =
+        '<div class="kpi"><small>Total Client</small><strong>' + tenants.length + '</strong></div>' +
+        '<div class="kpi"><small>Request Langganan</small><strong>' + pendingReq + ' Pending</strong></div>' +
+        '<div class="kpi"><small>Total Transaksi</small><strong>' + totalOrders + '</strong></div>' +
+        '<div class="kpi"><small>Akumulasi Omzet</small><strong>' + rp(totalOmzet) + '</strong></div>';
     }
 
     function showSaTab(tab) {
@@ -1749,47 +853,47 @@
     function renderSaClients() {
       const reqs = (saData.subRequests || []).filter(r => r.status === "PENDING");
       document.getElementById("saSubRequestsList").innerHTML = reqs.length
-        ? reqs.map(r => `
-          <div class="rekap-card">
-            <div class="row" style="justify-content:space-between;">
-              <div><strong>${esc(r.laundryName)}</strong> • ${esc(r.planName)} (${rp(r.amount)})</div>
-              <div class="row">
-                <button type="button" class="primary sm" onclick="saApproveReq('${r.id}', true)">Approve</button>
-                <button type="button" class="danger sm" onclick="saApproveReq('${r.id}', false)">Tolak</button>
-              </div>
-            </div>
-            ${r.notes ? `<div class="muted">Catatan: ${esc(r.notes)}</div>` : ""}
-            ${r.proofImage ? `<img src="${r.proofImage}" class="photo-preview" style="display:block;" alt="Bukti bayar" />` : ""}
-          </div>
-        `).join("")
+        ? reqs.map(r =>
+          '<div class="rekap-card">' +
+            '<div class="row" style="justify-content:space-between;">' +
+              '<div><strong>' + esc(r.laundryName) + '</strong> • ' + esc(r.planName) + ' (' + rp(r.amount) + ')</div>' +
+              '<div class="row">' +
+                '<button type="button" class="primary sm" onclick="saApproveReq(\'' + r.id + '\', true)">Approve</button>' +
+                '<button type="button" class="danger sm" onclick="saApproveReq(\'' + r.id + '\', false)">Tolak</button>' +
+              '</div>' +
+            '</div>' +
+            (r.notes ? '<div class="muted">Catatan: ' + esc(r.notes) + '</div>' : "") +
+            (r.proofImage ? '<img src="' + r.proofImage + '" class="photo-preview" style="display:block;" alt="Bukti bayar" />' : "") +
+          '</div>'
+        ).join("")
         : '<p class="muted">Tidak ada request langganan pending.</p>';
 
       const plans = saData.plans || [];
-      document.getElementById("saClientsBody").innerHTML = (saData.tenants || []).map(t => `
-        <tr>
-          <td><strong>${esc(t.laundryName)}</strong><br/><code>${esc(t.schemaName)}</code></td>
-          <td><span class="badge ok">${esc(t.healthStatus)}</span><br/><span class="muted">${esc(t.lastWriteAt)}</span></td>
-          <td>
-            <select id="saPlan_${t.id}" style="padding:5px; margin-bottom:4px;">
-              ${plans.map(p => `<option value="${p.id}" ${p.id === t.planId ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
-            </select>
-            <div class="row">
-              <select id="saSubSt_${t.id}" style="max-width:95px; padding:5px;">
-                <option value="AKTIF" ${t.subStatus === "AKTIF" ? "selected" : ""}>AKTIF</option>
-                <option value="EXPIRED" ${t.subStatus === "EXPIRED" ? "selected" : ""}>EXPIRED</option>
-              </select>
-              <input id="saExp_${t.id}" type="date" value="${esc(t.expiresAt)}" style="max-width:128px; padding:5px;" />
-            </div>
-          </td>
-          <td><strong>${t.totalOrders}</strong> Order<br/><strong>${rp(t.totalOmzet)}</strong></td>
-          <td>
-            <div class="row">
-              <button type="button" class="sa-btn sm" onclick="saUpdateSub('${t.id}')">Simpan</button>
-              <button type="button" class="danger sm" onclick="saDeleteClient('${t.id}', '${esc(t.laundryName)}')">Hapus</button>
-            </div>
-          </td>
-        </tr>
-      `).join("");
+      document.getElementById("saClientsBody").innerHTML = (saData.tenants || []).map(t =>
+        '<tr>' +
+          '<td><strong>' + esc(t.laundryName) + '</strong><br/><code>' + esc(t.schemaName) + '</code></td>' +
+          '<td><span class="badge ok">' + esc(t.healthStatus) + '</span><br/><span class="muted">' + esc(t.lastWriteAt) + '</span></td>' +
+          '<td>' +
+            '<select id="saPlan_' + t.id + '" style="padding:5px; margin-bottom:4px;">' +
+              plans.map(p => '<option value="' + p.id + '" ' + (p.id === t.planId ? "selected" : "") + '>' + esc(p.name) + '</option>').join("") +
+            '</select>' +
+            '<div class="row">' +
+              '<select id="saSubSt_' + t.id + '" style="max-width:95px; padding:5px;">' +
+                '<option value="AKTIF" ' + (t.subStatus === "AKTIF" ? "selected" : "") + '>AKTIF</option>' +
+                '<option value="EXPIRED" ' + (t.subStatus === "EXPIRED" ? "selected" : "") + '>EXPIRED</option>' +
+              '</select>' +
+              '<input id="saExp_' + t.id + '" type="date" value="' + esc(t.expiresAt) + '" style="max-width:128px; padding:5px;" />' +
+            '</div>' +
+          '</td>' +
+          '<td><strong>' + t.totalOrders + '</strong> Order<br/><strong>' + rp(t.totalOmzet) + '</strong></td>' +
+          '<td>' +
+            '<div class="row">' +
+              '<button type="button" class="sa-btn sm" onclick="saUpdateSub(\'' + t.id + '\')">Simpan</button>' +
+              '<button type="button" class="danger sm" onclick="saDeleteClient(\'' + t.id + '\', \'' + esc(t.laundryName) + '\')">Hapus</button>' +
+            '</div>' +
+          '</td>' +
+        '</tr>'
+      ).join("");
     }
 
     async function saApproveReq(reqId, approve) {
@@ -1834,7 +938,7 @@
     }
 
     async function saDeleteClient(tenantId, name) {
-      if (!confirm(`Hapus permanen "${name}" beserta skema tabel terpisahnya?`)) return;
+      if (!confirm('Hapus permanen "' + name + '" beserta skema tabel terpisahnya?')) return;
       const res = await callRpc("sa_delete_client", { p_tenant_id: tenantId });
       if (!res.ok) return alert(res.message);
       await reloadSaDashboard();
@@ -1849,18 +953,18 @@
         box.innerHTML = '<p class="muted">Belum ada paket. Tambahkan paket baru di bawah lalu klik <strong>Simpan Paket & Harga</strong>.</p>';
         return;
       }
-      box.innerHTML = plans.map((p, idx) => `
-        <div class="line-card">
-          <div><code>${esc(p.code)}</code></div>
-          <div class="row">
-            <input type="text" value="${esc(p.name)}" style="width:155px; padding:6px;" onchange="saData.plans[${idx}].name = this.value" />
-            <input type="number" min="0" step="1000" value="${p.price}" style="width:115px; padding:6px;" onchange="saData.plans[${idx}].price = Math.max(0, Number(this.value || 0))" />
-            <input type="number" min="1" value="${p.days}" style="width:70px; padding:6px;" onchange="saData.plans[${idx}].days = Math.max(1, Number(this.value || 30))" />
-            <span class="muted">hari</span>
-            <button type="button" class="danger sm" onclick="removeSaPlan(${idx})">Hapus</button>
-          </div>
-        </div>
-      `).join("");
+      box.innerHTML = plans.map((p, idx) =>
+        '<div class="line-card">' +
+          '<div><code>' + esc(p.code) + '</code></div>' +
+          '<div class="row">' +
+            '<input type="text" value="' + esc(p.name) + '" style="width:155px; padding:6px;" onchange="saData.plans[' + idx + '].name = this.value" />' +
+            '<input type="number" min="0" step="1000" value="' + p.price + '" style="width:115px; padding:6px;" onchange="saData.plans[' + idx + '].price = Math.max(0, Number(this.value || 0))" />' +
+            '<input type="number" min="1" value="' + p.days + '" style="width:70px; padding:6px;" onchange="saData.plans[' + idx + '].days = Math.max(1, Number(this.value || 30))" />' +
+            '<span class="muted">hari</span>' +
+            '<button type="button" class="danger sm" onclick="removeSaPlan(' + idx + ')">Hapus</button>' +
+          '</div>' +
+        '</div>'
+      ).join("");
     }
 
     function addSaPlan() {
@@ -1909,21 +1013,21 @@
 
     function renderSaBroadcast() {
       document.getElementById("saBcTarget").innerHTML = '<option value="">Semua Client</option>' +
-        (saData.tenants || []).map(t => `<option value="${t.id}">${esc(t.laundryName)}</option>`).join("");
-      document.getElementById("saBcHistory").innerHTML = (saData.broadcasts || []).map(b => `
-        <div class="rekap-card">
-          <strong>${esc(b.title)}</strong> <span class="muted">(${esc(b.targetName)} • ${esc(b.createdAt)})</span>
-          <div>${esc(b.body)}</div>
-        </div>
-      `).join("");
-      document.getElementById("saFeedbackList").innerHTML = (saData.feedbacks || []).map(f => `
-        <div class="rekap-card">
-          <div class="row" style="justify-content:space-between;"><strong>${esc(f.laundryName)}</strong><span class="badge ${f.status === "BARU" ? "warn" : "ok"}">${esc(f.status)}</span></div>
-          <div class="muted">${esc(f.createdAt)}</div>
-          <p style="margin:4px 0;">${esc(f.message)}</p>
-          ${f.status === "BARU" ? `<button type="button" class="sa-btn sm" onclick="saResolveFb('${f.id}')">Tandai Selesai</button>` : ""}
-        </div>
-      `).join("") || '<p class="muted">Belum ada masukan.</p>';
+        (saData.tenants || []).map(t => '<option value="' + t.id + '">' + esc(t.laundryName) + '</option>').join("");
+      document.getElementById("saBcHistory").innerHTML = (saData.broadcasts || []).map(b =>
+        '<div class="rekap-card">' +
+          '<strong>' + esc(b.title) + '</strong> <span class="muted">(' + esc(b.targetName) + ' • ' + esc(b.createdAt) + ')</span>' +
+          '<div>' + esc(b.body) + '</div>' +
+        '</div>'
+      ).join("");
+      document.getElementById("saFeedbackList").innerHTML = (saData.feedbacks || []).map(f =>
+        '<div class="rekap-card">' +
+          '<div class="row" style="justify-content:space-between;"><strong>' + esc(f.laundryName) + '</strong><span class="badge ' + (f.status === "BARU" ? "warn" : "ok") + '">' + esc(f.status) + '</span></div>' +
+          '<div class="muted">' + esc(f.createdAt) + '</div>' +
+          '<p style="margin:4px 0;">' + esc(f.message) + '</p>' +
+          (f.status === "BARU" ? '<button type="button" class="sa-btn sm" onclick="saResolveFb(\'' + f.id + '\')">Tandai Selesai</button>' : "") +
+        '</div>'
+      ).join("") || '<p class="muted">Belum ada masukan.</p>';
     }
 
     async function saSendBroadcast() {
@@ -1948,20 +1052,20 @@
     }
 
     function renderSaAuth() {
-      document.getElementById("saAuthBody").innerHTML = (saData.tenants || []).map(t => `
-        <tr>
-          <td><strong>${esc(t.laundryName)}</strong></td>
-          <td><input id="saAuthU_${t.id}" type="text" value="${esc(t.username)}" style="padding:5px;" /></td>
-          <td><input id="saAuthP_${t.id}" type="password" placeholder="Kosongkan jika tetap" style="padding:5px;" /></td>
-          <td>
-            <select id="saAuthA_${t.id}" style="padding:5px;">
-              <option value="true" ${t.authActive ? "selected" : ""}>Aktif</option>
-              <option value="false" ${!t.authActive ? "selected" : ""}>Nonaktif</option>
-            </select>
-          </td>
-          <td><button type="button" class="sa-btn sm" onclick="saSaveAuth('${t.id}')">Simpan</button></td>
-        </tr>
-      `).join("");
+      document.getElementById("saAuthBody").innerHTML = (saData.tenants || []).map(t =>
+        '<tr>' +
+          '<td><strong>' + esc(t.laundryName) + '</strong></td>' +
+          '<td><input id="saAuthU_' + t.id + '" type="text" value="' + esc(t.username) + '" style="padding:5px;" /></td>' +
+          '<td><input id="saAuthP_' + t.id + '" type="password" placeholder="Kosongkan jika tetap" style="padding:5px;" /></td>' +
+          '<td>' +
+            '<select id="saAuthA_' + t.id + '" style="padding:5px;">' +
+              '<option value="true" ' + (t.authActive ? "selected" : "") + '>Aktif</option>' +
+              '<option value="false" ' + (!t.authActive ? "selected" : "") + '>Nonaktif</option>' +
+            '</select>' +
+          '</td>' +
+          '<td><button type="button" class="sa-btn sm" onclick="saSaveAuth(\'' + t.id + '\')">Simpan</button></td>' +
+        '</tr>'
+      ).join("");
     }
 
     async function saSaveAuth(tenantId) {
@@ -1980,5 +1084,3 @@
       alert(res.message);
     }
   </script>
-</body>
-</html>
