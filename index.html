@@ -648,7 +648,7 @@
                 <table><thead><tr><th>Nama</th><th>Order</th><th>Total</th></tr></thead><tbody id="tblTopCust"></tbody></table>
               </div>
               <div>
-                <h3>Missed Customer (≥ 14 Hari)</h3>
+                <h3>Missed Customer (&ge; 14 Hari)</h3>
                 <table><thead><tr><th>Nama</th><th>Terakhir</th><th>WA</th></tr></thead><tbody id="tblMissedCust"></tbody></table>
               </div>
             </div>
@@ -733,7 +733,7 @@
               <div class="summary-box" style="margin-bottom:0;">
                 <h3>Perpanjang / Upgrade Langganan</h3>
                 <div class="field">
-                  <label for="reqSubPlan">Pilih Paket</label>
+                  <label for="reqSubPlan">Pilih Paket (dari Paket & Harga IDEA)</label>
                   <select id="reqSubPlan"></select>
                 </div>
                 <div class="field">
@@ -745,7 +745,7 @@
                   <label for="reqSubNotes">Catatan (Opsional)</label>
                   <input id="reqSubNotes" type="text" placeholder="Misal: transfer an. outlet" />
                 </div>
-                <button type="button" class="indigo" onclick="submitSubRequest()">Kirim Request Langganan</button>
+                <button type="button" id="btnSubmitSubReq" class="indigo" onclick="submitSubRequest()">Kirim Request Langganan</button>
                 <div id="subRequestStatusList" style="margin-top:8px;"></div>
               </div>
             </div>
@@ -845,10 +845,19 @@
 
       <section id="saViewPlans" class="hidden">
         <div class="card">
-          <h2>Jenis Paket & Harga Langganan (Tampil di Tab Subscribe Client)</h2>
+          <h2>Jenis Paket & Harga Langganan (Sumber Pilihan di Tab Subscribe Client)</h2>
           <div id="saPlansEditor"></div>
+
+          <div class="row" style="margin-top:10px; background:#f8fafc; border:1px solid var(--line); border-radius:9px; padding:8px;">
+            <input id="addPlanCode" type="text" placeholder="Kode (mis. QUARTERLY)" style="max-width:155px; padding:7px;" />
+            <input id="addPlanName" class="grow" type="text" placeholder="Nama paket (mis. 3 Bulan)" style="padding:7px;" />
+            <input id="addPlanPrice" type="number" min="0" step="1000" placeholder="Harga (Rp)" style="max-width:125px; padding:7px;" />
+            <input id="addPlanDays" type="number" min="1" value="30" placeholder="Hari" style="max-width:80px; padding:7px;" />
+            <button type="button" class="sa-btn sm" onclick="addSaPlan()">+ Tambah Paket</button>
+          </div>
+
           <div class="row" style="margin-top:10px;">
-            <button type="button" class="sa-btn" onclick="saSavePlans()">Simpan Paket & Harga</button>
+            <button type="button" id="btnSaveSaPlans" class="sa-btn" onclick="saSavePlans()">Simpan Paket & Harga</button>
           </div>
         </div>
       </section>
@@ -1073,6 +1082,9 @@
         (clientData.services || []).map(s => `<option value="${s.id}">${esc(s.name)} (${rp(s.price)}/${esc(s.unit)})</option>`).join("");
       renderLines();
       renderCalc();
+      if (!document.getElementById("ownerSubSubscribe").classList.contains("hidden")) {
+        renderSubscribeTab();
+      }
     }
 
     function showPage(name) {
@@ -1624,21 +1636,33 @@
       alert("Tarif tersimpan.");
     }
 
+    // Pilihan paket di tab Subscribe Client diambil eksklusif dari paket Super Admin (clientData.plans)
     function renderSubscribeTab() {
       const sub = clientData.subscription || {};
-      const plans = clientData.plans || [];
+      const plans = Array.isArray(clientData.plans) ? clientData.plans : [];
+      const selectEl = document.getElementById("reqSubPlan");
+      const btnSubmit = document.getElementById("btnSubmitSubReq");
+
       document.getElementById("subPlanName").textContent = sub.planName || "-";
       document.getElementById("subExpires").textContent = sub.expiresAt || "-";
       document.getElementById("subStatusBadge").textContent = sub.status || "-";
       document.getElementById("subBankIdea").textContent = sub.subBankInfo || "-";
 
-      document.getElementById("subPlanCatalog").innerHTML = plans.length
-        ? "<strong>Pilihan Paket:</strong> " + plans.map(p => `${esc(p.name)} (${rp(p.price)} / ${p.days}h)`).join(" • ")
-        : '<span class="muted">Belum ada paket tersedia.</span>';
-
-      document.getElementById("reqSubPlan").innerHTML = plans.length
-        ? plans.map(p => `<option value="${p.id}">${esc(p.name)} — ${rp(p.price)} (${p.days} hari)</option>`).join("")
-        : '<option value="">-- Paket belum tersedia --</option>';
+      if (!plans.length) {
+        selectEl.innerHTML = '<option value="">-- Paket belum diatur Super Admin IDEA --</option>';
+        selectEl.disabled = true;
+        btnSubmit.disabled = true;
+        document.getElementById("subPlanCatalog").innerHTML = '<span class="muted">Paket langganan belum tersedia dari Super Admin IDEA.</span>';
+      } else {
+        selectEl.disabled = false;
+        btnSubmit.disabled = false;
+        selectEl.innerHTML = plans
+          .map(p => `<option value="${esc(p.id)}">${esc(p.name)} — ${rp(p.price)} (${Number(p.days || 30)} hari)</option>`)
+          .join("");
+        document.getElementById("subPlanCatalog").innerHTML =
+          "<strong>Paket Tersedia (Super Admin IDEA):</strong><br/>" +
+          plans.map(p => `• ${esc(p.name)} — <strong>${rp(p.price)}</strong> (${Number(p.days || 30)} hari)`).join("<br/>");
+      }
 
       document.getElementById("subQrisBox").innerHTML = sub.subQrisImage
         ? `<img src="${sub.subQrisImage}" class="qris-thumb" alt="QRIS IDEA" />`
@@ -1661,7 +1685,7 @@
     }
 
     async function submitSubRequest() {
-      const planId = Number(document.getElementById("reqSubPlan").value);
+      const planId = document.getElementById("reqSubPlan").value;
       if (!planId) return alert("Pilih paket langganan terlebih dahulu.");
       const notes = document.getElementById("reqSubNotes").value.trim();
       const res = await callRpc("tenant_req_sub", {
@@ -1691,10 +1715,12 @@
       alert("Terkirim ke IDEA.");
     }
 
+    // ==================== SUPER ADMIN IDEA ====================
     async function reloadSaDashboard() {
       const res = await callRpc("sa_dashboard", {});
       if (!res.ok) return alert("Gagal memuat dashboard Super Admin.");
       saData = res;
+      if (!Array.isArray(saData.plans)) saData.plans = [];
       const tenants = saData.tenants || [];
       const totalOrders = tenants.reduce((s, t) => s + Number(t.totalOrders || 0), 0);
       const totalOmzet = tenants.reduce((s, t) => s + Number(t.totalOmzet || 0), 0);
@@ -1818,27 +1844,67 @@
 
     function renderSaPlans() {
       const plans = saData.plans || [];
-      document.getElementById("saPlansEditor").innerHTML = plans.map((p, idx) => `
+      const box = document.getElementById("saPlansEditor");
+      if (!plans.length) {
+        box.innerHTML = '<p class="muted">Belum ada paket. Tambahkan paket baru di bawah lalu klik <strong>Simpan Paket & Harga</strong>.</p>';
+        return;
+      }
+      box.innerHTML = plans.map((p, idx) => `
         <div class="line-card">
           <div><code>${esc(p.code)}</code></div>
           <div class="row">
-            <input type="text" value="${esc(p.name)}" style="width:160px; padding:6px;" onchange="saData.plans[${idx}].name = this.value" />
-            <input type="number" min="0" step="1000" value="${p.price}" style="width:115px; padding:6px;" onchange="saData.plans[${idx}].price = Number(this.value || 0)" />
-            <input type="number" min="1" value="${p.days}" style="width:75px; padding:6px;" onchange="saData.plans[${idx}].days = Number(this.value || 30)" />
+            <input type="text" value="${esc(p.name)}" style="width:155px; padding:6px;" onchange="saData.plans[${idx}].name = this.value" />
+            <input type="number" min="0" step="1000" value="${p.price}" style="width:115px; padding:6px;" onchange="saData.plans[${idx}].price = Math.max(0, Number(this.value || 0))" />
+            <input type="number" min="1" value="${p.days}" style="width:70px; padding:6px;" onchange="saData.plans[${idx}].days = Math.max(1, Number(this.value || 30))" />
             <span class="muted">hari</span>
+            <button type="button" class="danger sm" onclick="removeSaPlan(${idx})">Hapus</button>
           </div>
         </div>
       `).join("");
     }
 
+    function addSaPlan() {
+      const rawCode = document.getElementById("addPlanCode").value.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "_");
+      const name = document.getElementById("addPlanName").value.trim();
+      const price = Math.max(0, Number(document.getElementById("addPlanPrice").value || 0));
+      const days = Math.max(1, Number(document.getElementById("addPlanDays").value || 30));
+
+      if (!name) return alert("Nama paket wajib diisi.");
+      const code = rawCode || ("PLAN_" + (saData.plans.length + 1));
+
+      if (!Array.isArray(saData.plans)) saData.plans = [];
+      saData.plans.push({ id: null, code, name, price, days });
+
+      document.getElementById("addPlanCode").value = "";
+      document.getElementById("addPlanName").value = "";
+      document.getElementById("addPlanPrice").value = "";
+      document.getElementById("addPlanDays").value = "30";
+      renderSaPlans();
+    }
+
+    function removeSaPlan(idx) {
+      if (!Array.isArray(saData.plans)) return;
+      saData.plans.splice(idx, 1);
+      renderSaPlans();
+    }
+
     async function saSavePlans() {
-      const res = await callRpc("sa_action", {
-        p_op: "SAVE_PLANS",
-        p_payload: { plans: saData.plans || [] }
-      });
-      if (!res.ok) return alert(res.message || "Gagal menyimpan paket.");
-      await reloadSaDashboard();
-      alert("Paket & harga berhasil disimpan.");
+      const btn = document.getElementById("btnSaveSaPlans");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+      try {
+        const res = await callRpc("sa_action", {
+          p_op: "SAVE_PLANS",
+          p_payload: { plans: saData.plans || [] }
+        });
+        if (!res.ok) return alert(res.message || "Gagal menyimpan paket.");
+        await reloadSaDashboard();
+        renderSaPlans();
+        alert("Paket & harga tersimpan. Tab Subscribe Client otomatis mengikuti daftar ini.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Simpan Paket & Harga";
+      }
     }
 
     function renderSaBroadcast() {
