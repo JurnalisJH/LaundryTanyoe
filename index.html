@@ -733,7 +733,7 @@
               <div class="summary-box" style="margin-bottom:0;">
                 <h3>Perpanjang / Upgrade Langganan</h3>
                 <div class="field">
-                  <label for="reqSubPlan">Pilih Paket (dari Paket & Harga IDEA)</label>
+                  <label for="reqSubPlan">Pilih Paket</label>
                   <select id="reqSubPlan"></select>
                 </div>
                 <div class="field">
@@ -845,7 +845,7 @@
 
       <section id="saViewPlans" class="hidden">
         <div class="card">
-          <h2>Jenis Paket & Harga Langganan (Sumber Pilihan di Tab Subscribe Client)</h2>
+          <h2>Jenis Paket & Harga Langganan</h2>
           <div id="saPlansEditor"></div>
 
           <div class="row" style="margin-top:10px; background:#f8fafc; border:1px solid var(--line); border-radius:9px; padding:8px;">
@@ -919,6 +919,10 @@
     const API_ENDPOINT = "/api/rpc";
     const SESSION_KEY = "laundrytanyoe_session_v1";
 
+    // Isi dengan URL dan Anon Key proyek Supabase LaundryTanyoe kamu
+    const SUPABASE_URL = "https://nrkwpjejfhmnwioxpflo.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_6cxEotC-Yilst-wIzWXfLQ_DxIUFtlw";
+
     let session = null;
     let clientData = null;
     let saData = null;
@@ -936,6 +940,25 @@
         body: JSON.stringify({ action, payload })
       });
       return res.json();
+    }
+
+    async function fetchSubscriptionPlansDirect() {
+      const url = SUPABASE_URL + "/rest/v1/subscription_plans?select=id,code,name,price_rp,duration_days,is_active&is_active=eq.true&order=id.asc";
+      const res = await fetch(url, {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: "Bearer " + SUPABASE_ANON_KEY
+        }
+      });
+      if (!res.ok) throw new Error("Gagal membaca tabel paket (" + res.status + ")");
+      const rows = await res.json();
+      return (Array.isArray(rows) ? rows : []).map(r => ({
+        id: r.id,
+        code: r.code || "",
+        name: r.name || "Paket",
+        price: Number(r.price_rp || 0),
+        days: Number(r.duration_days || 30)
+      }));
     }
 
     function rp(n) {
@@ -1108,7 +1131,7 @@
       renderLines();
       renderCalc();
       if (!document.getElementById("ownerSubSubscribe").classList.contains("hidden")) {
-        renderSubscribeTab();
+        await renderSubscribeTab();
       }
     }
 
@@ -1660,32 +1683,16 @@
       alert("Tarif tersimpan.");
     }
 
-    function renderSubscribeTab() {
-      const sub = clientData.subscription || {};
-      const plans = Array.isArray(clientData.plans) ? clientData.plans : [];
+    async function renderSubscribeTab() {
+      const sub = (clientData && clientData.subscription) || {};
       const selectEl = document.getElementById("reqSubPlan");
       const btnSubmit = document.getElementById("btnSubmitSubReq");
+      const catalogEl = document.getElementById("subPlanCatalog");
 
       document.getElementById("subPlanName").textContent = sub.planName || "-";
       document.getElementById("subExpires").textContent = sub.expiresAt || "-";
       document.getElementById("subStatusBadge").textContent = sub.status || "-";
       document.getElementById("subBankIdea").textContent = sub.subBankInfo || "-";
-
-      if (!plans.length) {
-        selectEl.innerHTML = '<option value="">-- Paket belum diatur Super Admin IDEA --</option>';
-        selectEl.disabled = true;
-        btnSubmit.disabled = true;
-        document.getElementById("subPlanCatalog").innerHTML = '<span class="muted">Paket langganan belum tersedia dari Super Admin IDEA.</span>';
-      } else {
-        selectEl.disabled = false;
-        btnSubmit.disabled = false;
-        selectEl.innerHTML = plans
-          .map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + ' — ' + rp(p.price) + ' (' + Number(p.days || 30) + ' hari)</option>')
-          .join("");
-        document.getElementById("subPlanCatalog").innerHTML =
-          "<strong>Paket Tersedia (Super Admin IDEA):</strong><br/>" +
-          plans.map(p => "• " + esc(p.name) + " — <strong>" + rp(p.price) + "</strong> (" + Number(p.days || 30) + " hari)").join("<br/>");
-      }
 
       document.getElementById("subQrisBox").innerHTML = sub.subQrisImage
         ? '<img src="' + sub.subQrisImage + '" class="qris-thumb" alt="QRIS IDEA" />'
@@ -1705,6 +1712,32 @@
       document.getElementById("feedbackSentList").innerHTML = (sub.feedbacks || []).map(f =>
         '<div class="muted" style="margin-top:4px;">• [' + esc(f.at) + '] (' + esc(f.status) + ') ' + esc(f.text) + '</div>'
       ).join("");
+
+      selectEl.innerHTML = '<option value="">Memuat paket...</option>';
+      selectEl.disabled = true;
+      btnSubmit.disabled = true;
+
+      try {
+        const plans = await fetchSubscriptionPlansDirect();
+        if (!plans.length) {
+          selectEl.innerHTML = '<option value="">-- Paket belum tersedia --</option>';
+          catalogEl.innerHTML = '<span class="muted">Belum ada paket aktif.</span>';
+          return;
+        }
+
+        selectEl.disabled = false;
+        btnSubmit.disabled = false;
+        selectEl.innerHTML = plans
+          .map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + ' — ' + rp(p.price) + ' (' + p.days + ' hari)</option>')
+          .join("");
+
+        catalogEl.innerHTML =
+          "<strong>Pilihan Paket:</strong><br/>" +
+          plans.map(p => "• " + esc(p.name) + " — <strong>" + rp(p.price) + "</strong> (" + p.days + " hari)").join("<br/>");
+      } catch (err) {
+        selectEl.innerHTML = '<option value="">Gagal memuat paket</option>';
+        catalogEl.innerHTML = '<span class="muted">' + esc(err.message) + '</span>';
+      }
     }
 
     async function submitSubRequest() {
@@ -1723,7 +1756,7 @@
       document.getElementById("reqSubProofPreview").style.display = "none";
       document.getElementById("reqSubNotes").value = "";
       await reloadClientBundle();
-      renderSubscribeTab();
+      await renderSubscribeTab();
       alert("Request langganan terkirim ke Super Admin IDEA.");
     }
 
@@ -1734,7 +1767,7 @@
       if (!res.ok) return alert(res.message || "Gagal mengirim.");
       document.getElementById("feedbackText").value = "";
       await reloadClientBundle();
-      renderSubscribeTab();
+      await renderSubscribeTab();
       alert("Terkirim ke IDEA.");
     }
 
@@ -1921,7 +1954,7 @@
         if (!res.ok) return alert(res.message || "Gagal menyimpan paket.");
         await reloadSaDashboard();
         renderSaPlans();
-        alert("Paket & harga tersimpan. Tab Subscribe Client otomatis mengikuti daftar ini.");
+        alert("Paket & harga tersimpan.");
       } finally {
         btn.disabled = false;
         btn.textContent = "Simpan Paket & Harga";
