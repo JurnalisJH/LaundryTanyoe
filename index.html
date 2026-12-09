@@ -648,7 +648,7 @@
                 <table><thead><tr><th>Nama</th><th>Order</th><th>Total</th></tr></thead><tbody id="tblTopCust"></tbody></table>
               </div>
               <div>
-                <h3>Missed Customer (≥ 14 Hari)</h3>
+                <h3>Missed Customer (&ge; 14 Hari)</h3>
                 <table><thead><tr><th>Nama</th><th>Terakhir</th><th>WA</th></tr></thead><tbody id="tblMissedCust"></tbody></table>
               </div>
             </div>
@@ -719,7 +719,7 @@
           <div class="card">
             <div class="row" style="justify-content:space-between; margin-bottom:8px;">
               <h2 style="margin:0; color:var(--owner);">Subscribe</h2>
-              <button type="button" class="xs" onclick="renderSubscribeTab()">Segarkan Paket</button>
+              <button type="button" class="xs" onclick="reloadClientBundle()">Muat Ulang Paket</button>
             </div>
             <div id="ideaBroadcastList"></div>
 
@@ -848,7 +848,7 @@
 
       <section id="saViewPlans" class="hidden">
         <div class="card">
-          <h2>Jenis Paket & Harga Langganan</h2>
+          <h2>Jenis Paket & Harga Langganan (Live Supabase)</h2>
           <div id="saPlansEditor"></div>
 
           <div class="row" style="margin-top:10px; background:#f8fafc; border:1px solid var(--line); border-radius:9px; padding:8px;">
@@ -921,13 +921,6 @@
   <script>
     const API_ENDPOINT = "/api/rpc";
     const SESSION_KEY = "laundrytanyoe_session_v1";
-    const PLANS_STORAGE_KEY = "laundrytanyoe_plans_v1";
-
-    const DEFAULT_PLANS = [
-      { id: "FREEMIUM_30D", code: "FREEMIUM_30D", name: "Freemium 1 Bulan", price: 0, days: 30 },
-      { id: "MONTHLY", code: "MONTHLY", name: "Paket Bulanan", price: 37000, days: 30 },
-      { id: "YEARLY", code: "YEARLY", name: "Paket Tahunan", price: 300000, days: 365 }
-    ];
 
     let session = null;
     let clientData = null;
@@ -939,54 +932,15 @@
     let subProofPhoto = "";
     let currentNotaDataUrl = "";
 
-    function normalizePlan(p, fallbackIdx = 0) {
-      const code = String(p.code ?? p.plan_code ?? p.id ?? ("PLAN_" + (fallbackIdx + 1))).trim();
-      const name = String(p.name ?? p.plan_name ?? "Paket").trim() || "Paket";
-      const price = Math.max(0, Number(p.price ?? p.price_rp ?? 0));
-      const days = Math.max(1, Number(p.days ?? p.duration_days ?? 30));
-      const id = String(p.id ?? code);
-      return { id, code, name, price, days };
+    function normalizePlan(p) {
+      return {
+        id: p.id ?? null,
+        code: String(p.code ?? p.plan_code ?? "").trim(),
+        name: String(p.name ?? p.plan_name ?? "Paket").trim(),
+        price: Math.max(0, Number(p.price ?? p.price_rp ?? 0)),
+        days: Math.max(1, Number(p.days ?? p.duration_days ?? 30))
+      };
     }
-
-    function readHtmlPlans() {
-      try {
-        const raw = localStorage.getItem(PLANS_STORAGE_KEY);
-        if (!raw) {
-          localStorage.setItem(PLANS_STORAGE_KEY, JSON.stringify(DEFAULT_PLANS));
-          return DEFAULT_PLANS.map((p, i) => normalizePlan(p, i));
-        }
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return DEFAULT_PLANS.map((p, i) => normalizePlan(p, i));
-        return parsed.map((p, i) => normalizePlan(p, i));
-      } catch (e) {
-        return DEFAULT_PLANS.map((p, i) => normalizePlan(p, i));
-      }
-    }
-
-    function writeHtmlPlans(list) {
-      const normalized = (Array.isArray(list) ? list : []).map((p, i) => normalizePlan(p, i));
-      localStorage.setItem(PLANS_STORAGE_KEY, JSON.stringify(normalized));
-      window.dispatchEvent(new Event("laundrytanyoe:plans-updated"));
-      return normalized;
-    }
-
-    window.addEventListener("storage", (e) => {
-      if (e.key === PLANS_STORAGE_KEY) {
-        if (saData) {
-          saData.plans = readHtmlPlans();
-          if (!document.getElementById("saViewPlans").classList.contains("hidden")) renderSaPlans();
-        }
-        if (clientData && !document.getElementById("ownerSubSubscribe").classList.contains("hidden")) {
-          renderSubscribeTab();
-        }
-      }
-    });
-
-    window.addEventListener("laundrytanyoe:plans-updated", () => {
-      if (clientData && !document.getElementById("ownerSubSubscribe").classList.contains("hidden")) {
-        renderSubscribeTab();
-      }
-    });
 
     async function callRpc(action, payload = {}) {
       const res = await fetch(API_ENDPOINT, {
@@ -1050,7 +1004,6 @@
     }
 
     window.addEventListener("DOMContentLoaded", async () => {
-      readHtmlPlans();
       bindLoginEvents();
       initListDelegates();
       try {
@@ -1181,7 +1134,7 @@
       if (name === "owner") showOwnerSub("rekap");
     }
 
-    function showOwnerSub(sub) {
+    async function showOwnerSub(sub) {
       ["rekap", "riwayat", "pengaturan", "tarif", "subscribe"].forEach(s => {
         const cap = s.charAt(0).toUpperCase() + s.slice(1);
         document.getElementById("ownerSub" + cap).classList.toggle("hidden", s !== sub);
@@ -1191,7 +1144,10 @@
       if (sub === "riwayat") renderHistory();
       if (sub === "pengaturan") loadSettingsForm();
       if (sub === "tarif") renderSvcEditor();
-      if (sub === "subscribe") renderSubscribeTab();
+      if (sub === "subscribe") {
+        await reloadClientBundle();
+        renderSubscribeTab();
+      }
     }
 
     function onCustomerTyping() {
@@ -1720,10 +1676,14 @@
       alert("Tarif tersimpan.");
     }
 
-    // Ambil langsung paket dari penyimpanan HTML (tanpa RPC)
     function renderSubscribeTab() {
       const sub = (clientData && clientData.subscription) || {};
-      const plans = readHtmlPlans();
+      const plans = (Array.isArray(sub.plans) && sub.plans.length
+        ? sub.plans
+        : Array.isArray(clientData && clientData.plans)
+          ? clientData.plans
+          : []
+      ).map(normalizePlan);
 
       const selectEl = document.getElementById("reqSubPlan");
       const btnSubmit = document.getElementById("btnSubmitSubReq");
@@ -1757,7 +1717,7 @@
         selectEl.disabled = true;
         btnSubmit.disabled = true;
         selectEl.innerHTML = '<option value="">-- Paket belum tersedia --</option>';
-        catalogEl.innerHTML = '<span class="muted">Belum ada paket yang diatur di Super Admin.</span>';
+        catalogEl.innerHTML = '<span class="muted">Belum ada paket aktif di database.</span>';
         return;
       }
 
@@ -1775,16 +1735,10 @@
     async function submitSubRequest() {
       const planId = document.getElementById("reqSubPlan").value;
       if (!planId) return alert("Pilih paket langganan terlebih dahulu.");
-      const plans = readHtmlPlans();
-      const chosen = plans.find(p => String(p.id) === String(planId));
       const notes = document.getElementById("reqSubNotes").value.trim();
-
       const res = await callRpc("tenant_req_sub", {
         p_tenant_id: session.tenant_id,
         p_plan_id: planId,
-        p_plan_code: chosen ? chosen.code : planId,
-        p_plan_name: chosen ? chosen.name : "",
-        p_amount: chosen ? chosen.price : 0,
         p_proof_image: subProofPhoto,
         p_notes: notes
       });
@@ -1813,7 +1767,7 @@
       const res = await callRpc("sa_dashboard", {});
       if (!res.ok) return alert("Gagal memuat dashboard Super Admin.");
       saData = res;
-      saData.plans = readHtmlPlans();
+      saData.plans = Array.isArray(saData.plans) ? saData.plans.map(normalizePlan) : [];
       const tenants = saData.tenants || [];
       const totalOrders = tenants.reduce((s, t) => s + Number(t.totalOrders || 0), 0);
       const totalOmzet = tenants.reduce((s, t) => s + Number(t.totalOmzet || 0), 0);
@@ -1856,14 +1810,14 @@
         ).join("")
         : '<p class="muted">Tidak ada request langganan pending.</p>';
 
-      const plans = readHtmlPlans();
+      const plans = saData.plans || [];
       document.getElementById("saClientsBody").innerHTML = (saData.tenants || []).map(t =>
         '<tr>' +
           '<td><strong>' + esc(t.laundryName) + '</strong><br/><code>' + esc(t.schemaName) + '</code></td>' +
           '<td><span class="badge ok">' + esc(t.healthStatus) + '</span><br/><span class="muted">' + esc(t.lastWriteAt) + '</span></td>' +
           '<td>' +
             '<select id="saPlan_' + t.id + '" style="padding:5px; margin-bottom:4px;">' +
-              plans.map(p => '<option value="' + esc(p.id) + '" ' + (String(p.id) === String(t.planId) ? "selected" : "") + '>' + esc(p.name) + '</option>').join("") +
+              plans.map(p => '<option value="' + p.id + '" ' + (String(p.id) === String(t.planId) ? "selected" : "") + '>' + esc(p.name) + '</option>').join("") +
             '</select>' +
             '<div class="row">' +
               '<select id="saSubSt_' + t.id + '" style="max-width:95px; padding:5px;">' +
@@ -1935,10 +1889,10 @@
     }
 
     function renderSaPlans() {
-      const plans = saData && Array.isArray(saData.plans) ? saData.plans : readHtmlPlans();
+      const plans = saData && Array.isArray(saData.plans) ? saData.plans : [];
       const box = document.getElementById("saPlansEditor");
       if (!plans.length) {
-        box.innerHTML = '<p class="muted">Belum ada paket. Tambahkan paket baru di bawah lalu klik <strong>Simpan Paket & Harga</strong>.</p>';
+        box.innerHTML = '<p class="muted">Belum ada paket di database. Tambahkan paket baru di bawah lalu klik <strong>Simpan Paket & Harga</strong>.</p>';
         return;
       }
       box.innerHTML = plans.map((p, idx) =>
@@ -1956,8 +1910,8 @@
     }
 
     function addSaPlan() {
-      if (!saData) saData = { plans: readHtmlPlans() };
-      if (!Array.isArray(saData.plans)) saData.plans = readHtmlPlans();
+      if (!saData) saData = { plans: [] };
+      if (!Array.isArray(saData.plans)) saData.plans = [];
 
       const rawCode = document.getElementById("addPlanCode").value.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "_");
       const name = document.getElementById("addPlanName").value.trim();
@@ -1971,7 +1925,7 @@
         return alert("Kode paket '" + code + "' sudah ada. Gunakan kode unik lain.");
       }
 
-      saData.plans.push({ id: code, code, name, price, days });
+      saData.plans.push({ id: null, code, name, price, days });
 
       document.getElementById("addPlanCode").value = "";
       document.getElementById("addPlanName").value = "";
@@ -1986,21 +1940,46 @@
       renderSaPlans();
     }
 
-    // Simpan langsung ke penyimpanan HTML & konfirmasi (tanpa RPC)
-    function saSavePlans() {
+    async function saSavePlans() {
       const btn = document.getElementById("btnSaveSaPlans");
       btn.disabled = true;
       btn.textContent = "Menyimpan...";
       try {
-        if (!confirm("Konfirmasi simpan perubahan paket & harga langganan untuk ditampilkan di Client?")) {
-          return;
+        const payloadPlans = (saData && Array.isArray(saData.plans) ? saData.plans : []).map(p => ({
+          id: p.id,
+          code: p.code,
+          name: p.name,
+          price: Number(p.price || 0),
+          price_rp: Number(p.price || 0),
+          days: Number(p.days || 30),
+          duration_days: Number(p.days || 30),
+          is_active: true
+        }));
+
+        // Panggil fungsi RPC khusus simpan paket ke tabel Supabase
+        let res = await callRpc("sa_save_subscription_plans", { p_plans: payloadPlans });
+
+        // Fallback jika backend memakai sa_action SAVE_PLANS
+        if (!res || (!res.ok && String(res.message || "").toLowerCase().includes("sa_save_subscription_plans"))) {
+          res = await callRpc("sa_action", {
+            p_op: "SAVE_PLANS",
+            p_payload: { plans: payloadPlans }
+          });
         }
-        const saved = writeHtmlPlans(saData && saData.plans ? saData.plans : []);
-        if (!saData) saData = {};
-        saData.plans = saved;
+
+        if (!res || !res.ok) {
+          return alert((res && res.message) || "Gagal menyimpan paket ke database Supabase.");
+        }
+
+        if (Array.isArray(res.plans)) {
+          saData.plans = res.plans.map(normalizePlan);
+        } else {
+          await reloadSaDashboard();
+        }
         renderSaPlans();
-        if (clientData) renderSubscribeTab();
-        alert("Paket & harga terkonfirmasi dan langsung tampil di tab Subscribe Client.");
+        alert(res.message || "Paket & harga tersimpan live di Supabase.");
+      } catch (err) {
+        alert("Terjadi gangguan saat menyimpan paket: " + err.message);
       } finally {
         btn.disabled = false;
         btn.textContent = "Simpan Paket & Harga";
