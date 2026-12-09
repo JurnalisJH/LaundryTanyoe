@@ -1,4 +1,3 @@
-// api/rpc.js — Endpoint On-Demand (Zero Polling) Penghubung HTML ke Supabase RPC
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ ok: false, message: "Method not allowed" });
@@ -8,7 +7,7 @@ export default async function handler(req, res) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !serviceKey) {
-    return res.status(500).json({ ok: false, message: "Konfigurasi server Supabase belum lengkap." });
+    return res.status(500).json({ ok: false, message: "ENV SUPABASE_URL atau SUPABASE_SERVICE_ROLE_KEY belum terbaca di Vercel." });
   }
 
   const { action, payload = {} } = req.body || {};
@@ -33,7 +32,7 @@ export default async function handler(req, res) {
 
   const rpcName = rpcMap[action];
   if (!rpcName) {
-    return res.status(400).json({ ok: false, message: "Aksi tidak valid." });
+    return res.status(400).json({ ok: false, message: `Aksi tidak valid: ${action}` });
   }
 
   try {
@@ -47,11 +46,14 @@ export default async function handler(req, res) {
       body: JSON.stringify(payload)
     });
 
-    const data = await response.json();
+    const text = await response.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch { data = { message: text }; }
+
     if (!response.ok) {
       return res.status(response.status).json({
         ok: false,
-        message: data?.message || "Gagal memanggil fungsi database."
+        message: data?.message || data?.error || `HTTP ${response.status}: ${text.slice(0, 160)}`
       });
     }
 
