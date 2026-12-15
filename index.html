@@ -2766,15 +2766,17 @@
 
       const nowMs = getNavbarDate().getTime();
       const missed = (clientData.customers || []).filter(c => {
-        if (!c.lastDrop) return true;
-        const parsed = parseFlexibleDate(c.lastDrop, getNavbarDate());
+        const rawLast = c.lastDrop ?? c.last_drop_at ?? "";
+        if (!rawLast) return false;
+        const parsed = parseFlexibleDate(rawLast, getNavbarDate());
+        if (isNaN(parsed.getTime())) return false;
         return (nowMs - parsed.getTime()) / 86400000 >= 14;
       });
       document.getElementById("tblMissedCust").innerHTML = missed.length
         ? missed.map(c =>
           '<tr>' +
             '<td><strong>' + esc(c.name) + '</strong><br/><span class="muted">' + esc(c.phone || "-") + '</span></td>' +
-            '<td>' + esc(formatDateOnly(c.lastDrop || "-")) + '</td>' +
+            '<td>' + esc(formatDateOnly(c.lastDrop ?? c.last_drop_at ?? "-")) + '</td>' +
             '<td><button type="button" class="warn sm" onclick="pingMissed(\'' + esc(c.phone || "") + '\')">WA</button></td>' +
           '</tr>'
         ).join("")
