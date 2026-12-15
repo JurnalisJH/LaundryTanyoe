@@ -725,7 +725,7 @@
   </style>
 </head>
 <body>
-  <!-- ========== 1. LANDING PAGE (ROOT: www.laundrytanyoe.tech) ========== -->
+  <!-- ========== 1. LANDING PAGE (ROOT: www.laundrytanyoe.online) ========== -->
   <div id="landingScreen" class="hidden">
     <nav class="lp-nav">
       <div class="lp-nav-inner">
@@ -769,7 +769,7 @@
     <section class="lp-section" style="padding-top:8px;">
       <div class="lp-container">
         <h2>Paket & Harga Langganan</h2>
-        <p id="lpPlansSub" class="muted">Setiap outlet mendapatkan alamat portal khusus (contoh: www.laundrytanyoe.tech/001-namalaundry).</p>
+        <p id="lpPlansSub" class="muted">Setiap outlet mendapatkan alamat portal khusus (contoh: www.laundrytanyoe.online/001-namalaundry).</p>
         <div id="lpPlansGrid" class="lp-plans-grid"></div>
       </div>
     </section>
@@ -1130,7 +1130,7 @@
           <div class="grid-2">
             <div>
               <div class="row">
-                <div class="field grow"><label for="saNewCode">Kode Unik</label><input id="saNewCode" type="text" placeholder="tanyoe_lamara" /></div>
+                <div class="field grow"><label for="saNewCode">Kode Unik (Opsional)</label><input id="saNewCode" type="text" placeholder="Otomatis (001, 002...)" /></div>
                 <div class="field grow"><label for="saNewLaundry">Nama Laundry</label><input id="saNewLaundry" type="text" placeholder="Laundry Mibo" /></div>
               </div>
               <div class="row">
@@ -1412,7 +1412,6 @@
       return new Date(fallback.getTime());
     }
 
-    // Tanggal & jam sampai detik saja, tanpa milidetik: YYYY-MM-DD HH:mm:ss
     function formatDateTimeSec(val) {
       const d = parseFlexibleDate(val, navbarSyncDate);
       return (
@@ -1425,7 +1424,6 @@
       );
     }
 
-    // Cukup tanggal saja: YYYY-MM-DD
     function formatDateOnly(val) {
       if (typeof val === "string") {
         const match = val.trim().match(/^(\d{4}-\d{2}-\d{2})/);
@@ -1868,7 +1866,6 @@
           }
         });
       } catch (e) {
-        // Tetap lanjutkan ke WhatsApp agar konfirmasi calon klien tidak terhambat
       } finally {
         btn.disabled = false;
         btn.textContent = "Konfirmasi & Kirim ke WA";
@@ -1928,9 +1925,10 @@
       formBox.classList.remove("hidden");
 
       if (tenantInfo) {
+        const slugVal = tenantInfo.portal_slug || tenantInfo.portalSlug || tenantInfo.tenant_code || "";
         document.getElementById("loginTitle").textContent = tenantInfo.laundry_name;
         document.getElementById("loginSubtitle").textContent = "Silahkan masukkan username dan password anda";
-        badge.textContent = "Portal: /" + tenantInfo.portal_slug;
+        badge.textContent = "Portal: /" + slugVal;
         badge.classList.remove("hidden");
       } else {
         document.getElementById("loginTitle").textContent = "Laundry Tanyoe";
@@ -1950,8 +1948,8 @@
         ok: true,
         tenant: {
           id: "DEMO",
-          code: "demo_laundry",
-          portalSlug: "demo",
+          code: "000",
+          portalSlug: "000-demolaundry",
           laundryName: "Demo Laundry Sejahtera (Simulasi)",
           bankInfo: "BSI 1234567890 a.n. Demo Laundry",
           qrisImage: "",
@@ -2069,11 +2067,15 @@
           if (slugTenantInfo && String(res.tenant_id) !== String(slugTenantInfo.id)) {
             return alert("Akun ini bukan milik outlet " + slugTenantInfo.laundry_name + ".");
           }
+          const resolvedSlug = (slugTenantInfo && (slugTenantInfo.portal_slug || slugTenantInfo.portalSlug))
+            || res.portal_slug
+            || res.portalSlug
+            || "";
           session = {
             role: "CLIENT",
             tenant_id: res.tenant_id,
             laundry_name: res.laundry_name,
-            portal_slug: slugTenantInfo ? slugTenantInfo.portal_slug : ""
+            portal_slug: resolvedSlug
           };
           localStorage.setItem(SESSION_KEY, JSON.stringify(session));
           await enterClientPortal();
@@ -2199,6 +2201,12 @@
         res.tenant.parfums = freshParfums;
       }
 
+      const bundleSlug = res.tenant.portalSlug || res.tenant.portal_slug || "";
+      if (bundleSlug && session) {
+        session.portal_slug = bundleSlug;
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      }
+
       clientData = res;
       hydrateClientUi();
       if (!document.getElementById("ownerSubPengaturan").classList.contains("hidden")) {
@@ -2247,7 +2255,7 @@
       box.innerHTML = list.slice(0, 6).map(c =>
         '<div class="suggestion-item" onclick="pickCustomer(' + c.id + ')">' +
           '<div><strong>' + esc(c.name) + '</strong> <span class="muted">' + esc(c.phone || "-") + '</span></div>' +
-          '<span class="muted">' + esc(formatDateOnly(c.lastDrop || "-")) + '</span>' +
+          '<span class="muted">' + esc(formatDateOnly(c.lastDrop || c.last_drop_at || "-")) + '</span>' +
         '</div>'
       ).join("");
       box.classList.toggle("open", list.length > 0);
@@ -3062,7 +3070,10 @@
       const btnSubmit = document.getElementById("btnSubmitSubReq");
       const catalogEl = document.getElementById("subPlanCatalog");
 
-      const currentSlug = (clientData && clientData.tenant && clientData.tenant.portalSlug) || (session && session.portal_slug) || activeRouteSlug;
+      const currentSlug =
+        (clientData && clientData.tenant && (clientData.tenant.portalSlug || clientData.tenant.portal_slug)) ||
+        (session && session.portal_slug) ||
+        activeRouteSlug;
       document.getElementById("subPortalLink").textContent = currentSlug ? buildTenantPortalUrl(currentSlug) : "-";
       document.getElementById("subPlanName").textContent = sub.planName || "-";
       document.getElementById("subExpires").textContent = sub.expiresAt || "-";
@@ -3222,8 +3233,8 @@
         : '<p class="muted">Tidak ada pengajuan pasang baru maupun tambah paket yang pending.</p>';
 
       const plans = saData.plans || [];
-      document.getElementById("saClientsBody").innerHTML = (saData.tenants || []).map((t, idx) => {
-        const defaultSlug = t.portalSlug || t.portal_slug || (String(idx + 1).padStart(3, "0") + "-" + String(t.laundryName || t.code || "laundry").toLowerCase().replace(/[^a-z0-9]+/g, ""));
+      document.getElementById("saClientsBody").innerHTML = (saData.tenants || []).map(t => {
+        const defaultSlug = t.portalSlug || t.portal_slug || "";
         return (
           '<tr>' +
             '<td>' +
@@ -3408,7 +3419,7 @@
       document.getElementById("cmsHeroDesc").value = cms.hero_desc || "";
       document.getElementById("cmsFeaturesSub").value = cms.features_sub || "Dirancang khusus untuk operasional harian kasir dan pemantauan pemilik usaha.";
       document.getElementById("cmsFeatures").value = cms.features_text || "Drop-Off Cepat & Nota WA Otomatis|Pantauan Status Cucian & Sisa Pembayaran|Analitik Omzet, Top Customer & Missed Customer|Link Portal Khusus Tiap Outlet Laundry";
-      document.getElementById("cmsPlansSub").value = cms.plans_sub || "Setiap outlet mendapatkan alamat portal khusus (contoh: www.laundrytanyoe.tech/001-namalaundry).";
+      document.getElementById("cmsPlansSub").value = cms.plans_sub || "Setiap outlet mendapatkan alamat portal khusus (contoh: www.laundrytanyoe.online/001-namalaundry).";
       document.getElementById("cmsLoginInfoText").value = cms.login_info_text || "For more info, WhatsApp to IDEA";
       document.getElementById("cmsLoginWaNumber").value = cms.login_wa_number || cms.wa_contact || "628116885928";
       document.getElementById("cmsFooterBrand").value = cms.footer_brand || "Laundry Tanyoe — Dikembangkan oleh CV Inovasi Digital Edukasi Aceh (IDEA)";
