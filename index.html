@@ -2387,15 +2387,11 @@
           p_tenant_id: session.tenant_id,
           p_customer_name: name,
           p_customer_phone: phone,
-          p_phone: phone,
-          p_wa: phone,
           p_parfum_name: parfumVal,
           p_photo_url: dropPhoto,
           p_notes: notesVal,
           p_pay_status: payStatus,
           p_paid_rp: s.paid,
-          p_drop_at: s.dropAt,
-          p_est_done_at: s.estDoneAt,
           p_items: lines.map(l => {
             const unitPrice = numOrZero(l.price ?? l.price_rp ?? 0);
             return {
