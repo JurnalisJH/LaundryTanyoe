@@ -1543,14 +1543,25 @@
       const paidAmount = numOrZero(o.paidAmount ?? o.paid_rp ?? o.paid ?? fb.paidAmount ?? 0);
       const payStatusVal = String(o.payStatus ?? o.pay_status ?? fb.payStatus ?? "LUNAS").trim() || "LUNAS";
 
+      const nestedCust =
+        (o.customer && typeof o.customer === "object" ? o.customer : null) ||
+        (o.pelanggan && typeof o.pelanggan === "object" ? o.pelanggan : null) ||
+        (o.client && typeof o.client === "object" ? o.client : null) ||
+        (o.member && typeof o.member === "object" ? o.member : null) ||
+        {};
+
       const rawCustomerName = String(
         o.customerName ??
         o.customer_name ??
         o.pelanggan_nama ??
         o.nama_pelanggan ??
-        o.pelanggan ??
-        o.customer ??
+        (typeof o.pelanggan === "string" ? o.pelanggan : "") ??
+        (typeof o.customer === "string" ? o.customer : "") ??
         o.name ??
+        nestedCust.name ??
+        nestedCust.full_name ??
+        nestedCust.nama ??
+        nestedCust.nama_lengkap ??
         fb.customerName ??
         ""
       ).trim();
@@ -1563,6 +1574,11 @@
         o.no_hp ??
         o.wa ??
         o.whatsapp ??
+        nestedCust.phone ??
+        nestedCust.no_wa ??
+        nestedCust.no_hp ??
+        nestedCust.wa ??
+        nestedCust.whatsapp ??
         fb.customerPhone ??
         ""
       ).trim();
