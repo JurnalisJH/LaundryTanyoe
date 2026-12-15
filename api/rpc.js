@@ -17,7 +17,34 @@ export default async function handler(req, res) {
     });
   }
 
-  const { action, payload = {} } = req.body || {};
+  let bodyObj = req.body;
+  if (typeof bodyObj === "string") {
+    try {
+      bodyObj = bodyObj ? JSON.parse(bodyObj) : {};
+    } catch {
+      return res.status(400).json({ ok: false, message: "Format JSON request tidak valid." });
+    }
+  }
+
+  const { action, payload = {} } = bodyObj || {};
+  const safePayload = payload && typeof payload === "object" && !Array.isArray(payload) ? { ...payload } : {};
+
+  // Pastikan nama pelanggan & no. HP tetap konsisten di payload order
+  if (action === "tenant_create_order") {
+    const custName = String(
+      safePayload.p_customer_name ?? safePayload.customer_name ?? safePayload.name ?? ""
+    ).trim();
+    const custPhone = String(
+      safePayload.p_customer_phone ?? safePayload.p_phone ?? safePayload.p_wa ?? safePayload.customer_phone ?? safePayload.phone ?? ""
+    ).trim();
+
+    if (custName) safePayload.p_customer_name = custName;
+    if (custPhone) {
+      safePayload.p_customer_phone = custPhone;
+      if (!safePayload.p_phone) safePayload.p_phone = custPhone;
+      if (!safePayload.p_wa) safePayload.p_wa = custPhone;
+    }
+  }
 
   const rpcMap = {
     public_landing: "public_get_landing",
@@ -50,7 +77,8 @@ export default async function handler(req, res) {
         apikey: serviceKey,
         Authorization: `Bearer ${serviceKey}`
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(safePayload),
+      signal: AbortSignal.timeout(15000)
     });
 
     const rawText = await response.text();
@@ -69,6 +97,21 @@ export default async function handler(req, res) {
     }
 
     const result = Array.isArray(parsed) ? parsed[0] : parsed;
+    if (result && typeof result === "object" && !Array.isArray(result)) {
+      const mergedResult = { ...result };
+      if (action === "tenant_create_order") {
+        const custName = String(safePayload.p_customer_name || "").trim();
+        const custPhone = String(safePayload.p_customer_phone || "").trim();
+        if (!mergedResult.customer_name && !mergedResult.customerName && custName) {
+          mergedResult.customer_name = custName;
+        }
+        if (!mergedResult.customer_phone && !mergedResult.customerPhone && !mergedResult.phone && custPhone) {
+          mergedResult.customer_phone = custPhone;
+        }
+      }
+      return res.status(200).json(mergedResult);
+    }
+
     return res.status(200).json(result || { ok: false, message: "Respons kosong dari database." });
   } catch (err) {
     return res.status(500).json({ ok: false, message: err.message || "Kesalahan koneksi ke Supabase." });
