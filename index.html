@@ -1077,7 +1077,7 @@
               <label for="feedbackText">Masukan / Saran / Komplain ke IDEA</label>
               <textarea id="feedbackText" rows="2"></textarea>
               <div class="row" style="margin-top:6px;">
-                <button type="button" class="indigo sm" onclick="submitFeedback()">Kirim Masukan</button>
+                <button type="button" id="btnSubmitFeedback" class="indigo sm" onclick="submitFeedback()">Kirim Masukan</button>
               </div>
               <div id="feedbackSentList" style="margin-top:8px;"></div>
             </div>
@@ -1372,18 +1372,23 @@
     let currentNotaDataUrl = "";
     let cmsQrisTemp = "";
 
+    function numOrZero(v) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    }
+
     function normalizePlan(p) {
       return {
         id: p.id ?? null,
         code: String(p.code ?? p.plan_code ?? "").trim(),
         name: String(p.name ?? p.plan_name ?? "Paket").trim(),
-        price: Math.max(0, Number(p.price ?? p.price_rp ?? 0)),
-        days: Math.max(1, Number(p.days ?? p.duration_days ?? 30))
+        price: Math.max(0, numOrZero(p.price ?? p.price_rp ?? 0)),
+        days: Math.max(1, numOrZero(p.days ?? p.duration_days ?? 30))
       };
     }
 
     function normalizeService(s) {
-      const price = Math.max(0, Number(s.price ?? s.price_rp ?? 0));
+      const price = Math.max(0, numOrZero(s.price ?? s.price_rp ?? 0));
       const rawDays = s.days ?? s.duration_days;
       const parsedDays = Number(rawDays);
       const days = (rawDays === undefined || rawDays === null || rawDays === "" || Number.isNaN(parsedDays))
@@ -1410,17 +1415,76 @@
       };
     }
 
-    async function callRpc(action, payload = {}) {
-      const res = await fetch(API_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, payload })
+    function normalizeOrder(o = {}, fb = {}) {
+      const rawItems = Array.isArray(o.items) && o.items.length
+        ? o.items
+        : Array.isArray(fb.items)
+          ? fb.items
+          : [];
+
+      const items = rawItems.map(i => {
+        const qty = Math.max(0, numOrZero(i.qty ?? i.quantity ?? 0));
+        const unitPrice = Math.max(0, numOrZero(i.price ?? i.price_rp ?? i.unit_price ?? 0));
+        return {
+          name: String(i.name ?? i.service_name ?? "Layanan").trim(),
+          unit: String(i.unit ?? "kg").trim(),
+          qty,
+          price: unitPrice,
+          price_rp: unitPrice
+        };
       });
-      return res.json();
+
+      const computedTotal = items.reduce((sum, it) => sum + Math.round(it.qty * it.price), 0);
+      const total = numOrZero(o.total ?? o.total_rp ?? fb.total ?? computedTotal);
+      const paidAmount = numOrZero(o.paidAmount ?? o.paid_rp ?? o.paid ?? fb.paidAmount ?? 0);
+      const payStatusVal = String(o.payStatus ?? o.pay_status ?? fb.payStatus ?? "LUNAS").trim() || "LUNAS";
+
+      return {
+        id: o.id ?? o.order_id ?? fb.id ?? Date.now(),
+        code: String(o.code ?? o.order_code ?? o.invoice_code ?? fb.code ?? "INV-BARU").trim(),
+        customerName: String(o.customerName ?? o.customer_name ?? fb.customerName ?? "-").trim(),
+        customerPhone: String(o.customerPhone ?? o.customer_phone ?? fb.customerPhone ?? "").trim(),
+        parfum: String(o.parfum ?? o.parfum_name ?? fb.parfum ?? "-").trim(),
+        photo: o.photo ?? o.photo_url ?? fb.photo ?? "",
+        notes: String(o.notes ?? fb.notes ?? "").trim(),
+        status: String(o.status ?? fb.status ?? "REKAP").trim(),
+        payStatus: payStatusVal,
+        total,
+        paidAmount,
+        dropAt: String(o.dropAt ?? o.drop_at ?? o.created_at ?? fb.dropAt ?? new Date().toISOString().slice(0, 16)),
+        estDoneAt: String(o.estDoneAt ?? o.est_done_at ?? fb.estDoneAt ?? ""),
+        items
+      };
+    }
+
+    async function callRpc(action, payload = {}) {
+      try {
+        const res = await fetch(API_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, payload })
+        });
+        const text = await res.text();
+        let data = null;
+        try {
+          data = text ? JSON.parse(text) : {};
+        } catch (parseErr) {
+          return {
+            ok: false,
+            message: res.ok ? "Respons server tidak valid." : ("Gagal menghubungi server (HTTP " + res.status + ").")
+          };
+        }
+        if (!res.ok && data && typeof data === "object" && data.ok === undefined) {
+          return { ok: false, message: data.message || ("Permintaan gagal (HTTP " + res.status + ").") };
+        }
+        return data;
+      } catch (netErr) {
+        return { ok: false, message: "Koneksi ke server terputus. Silakan coba lagi." };
+      }
     }
 
     function rp(n) {
-      return "Rp " + Number(n || 0).toLocaleString("id-ID");
+      return "Rp " + numOrZero(n).toLocaleString("id-ID");
     }
 
     function esc(s) {
@@ -1615,7 +1679,7 @@
       const planId = sel.value;
       const opt = sel.options[sel.selectedIndex];
       const planName = opt ? (opt.dataset.name || opt.textContent) : "Paket";
-      const planPrice = opt ? Number(opt.dataset.price || 0) : 0;
+      const planPrice = opt ? numOrZero(opt.dataset.price || 0) : 0;
 
       if (!ownerName || !phone || !laundryName || !address) {
         return alert("Nama pemilik, nomor HP, nama laundry, dan alamat wajib diisi.");
@@ -1738,7 +1802,7 @@
           { id: 2, name: "Teuku Farhan", phone: "081370002222", lastDrop: "2026-11-10T10:00" }
         ],
         orders: [
-          {
+          normalizeOrder({
             id: 101,
             code: "INV-DEMO-001",
             customerName: "Cut Putri",
@@ -1751,9 +1815,9 @@
             paidAmount: 28000,
             dropAt: nowIso,
             estDoneAt: estIso,
-            items: [{ name: "Cuci Komplit Setrika", qty: 4, unit: "kg", price: 7000 }]
-          },
-          {
+            items: [{ name: "Cuci Komplit Setrika", qty: 4, unit: "kg", price: 7000, price_rp: 7000 }]
+          }),
+          normalizeOrder({
             id: 102,
             code: "INV-DEMO-002",
             customerName: "Teuku Farhan",
@@ -1766,8 +1830,8 @@
             paidAmount: 20000,
             dropAt: nowIso,
             estDoneAt: estIso,
-            items: [{ name: "Bedcover Besar", qty: 2, unit: "pcs", price: 25000 }]
-          }
+            items: [{ name: "Bedcover Besar", qty: 2, unit: "pcs", price: 25000, price_rp: 25000 }]
+          })
         ],
         subscription: {
           planName: "Demo Simulasi",
@@ -1902,8 +1966,9 @@
           if (!btn) return;
           const act = btn.dataset.act;
           const oid = btn.dataset.id;
-          const o = (clientData && clientData.orders ? clientData.orders : []).find(x => String(x.id) === String(oid));
-          if (!o) return;
+          const rawOrder = (clientData && clientData.orders ? clientData.orders : []).find(x => String(x.id) === String(oid));
+          if (!rawOrder) return;
+          const o = normalizeOrder(rawOrder);
 
           if (act === "nota") openNotaModal(o, "FULL");
           else if (act === "wa-faktur") sendInvoiceTextWa(o);
@@ -1918,8 +1983,8 @@
         histBox.addEventListener("click", (e) => {
           const btn = e.target.closest("button[data-act='nota-hist']");
           if (!btn) return;
-          const o = (clientData && clientData.orders ? clientData.orders : []).find(x => String(x.id) === String(btn.dataset.id));
-          if (o) openNotaModal(o, "VIEW_ONLY");
+          const rawOrder = (clientData && clientData.orders ? clientData.orders : []).find(x => String(x.id) === String(btn.dataset.id));
+          if (rawOrder) openNotaModal(normalizeOrder(rawOrder), "VIEW_ONLY");
         });
       }
     }
@@ -1927,6 +1992,7 @@
     function hydrateClientUi() {
       if (!clientData) return;
       clientData.services = Array.isArray(clientData.services) ? clientData.services.map(normalizeService) : [];
+      clientData.orders = Array.isArray(clientData.orders) ? clientData.orders.map(o => normalizeOrder(o)) : [];
       document.getElementById("hdrLaundryName").textContent = clientData.tenant.laundryName;
       document.getElementById("parfumSelect").innerHTML =
         (clientData.tenant.parfums || []).map(p => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join("");
@@ -1952,6 +2018,7 @@
     }
 
     function showPage(name) {
+      editingSvcIdx = null;
       ["dropoff", "rekap", "owner"].forEach(p => {
         document.getElementById("page" + p.charAt(0).toUpperCase() + p.slice(1)).classList.toggle("hidden", p !== name);
         document.getElementById("nav" + p.charAt(0).toUpperCase() + p.slice(1)).classList.toggle("active", p === name);
@@ -1961,6 +2028,7 @@
     }
 
     async function showOwnerSub(sub) {
+      editingSvcIdx = null;
       ["rekap", "riwayat", "pengaturan", "tarif", "subscribe"].forEach(s => {
         const cap = s.charAt(0).toUpperCase() + s.slice(1);
         document.getElementById("ownerSub" + cap).classList.toggle("hidden", s !== sub);
@@ -2012,14 +2080,16 @@
       const pickerVal = document.getElementById("servicePicker").value;
       const svc = (clientData.services || []).find(s => String(s.id ?? s.name) === String(pickerVal));
       if (!svc) return;
+      const unitPrice = Math.max(0, numOrZero(svc.price ?? svc.price_rp ?? 0));
       lines.push({
         uid: "l-" + Math.random().toString(36).slice(2, 7),
         service_id: svc.id,
         name: svc.name,
         unit: svc.unit,
         qty: 1,
-        price_rp: svc.price,
-        days: svc.days
+        price: unitPrice,
+        price_rp: unitPrice,
+        days: numOrZero(svc.days ?? 2)
       });
       renderLines();
       renderCalc();
@@ -2045,17 +2115,21 @@
         el.innerHTML = '<p class="muted">Belum ada item. Tekan <strong>+ Tambah</strong>.</p>';
         return;
       }
-      el.innerHTML = lines.map(l =>
-        '<div class="line-card">' +
-          '<div><strong>' + esc(l.name) + '</strong> <span class="muted">' + rp(l.price_rp) + '/' + esc(l.unit) + '</span></div>' +
-          '<div class="qty-box">' +
-            '<input type="number" step="' + (l.unit === "kg" ? "0.1" : "1") + '" min="0" value="' + l.qty + '" oninput="changeQty(\'' + l.uid + '\', this.value)" />' +
-            '<span class="muted">' + esc(l.unit) + '</span>' +
-            '<strong>' + rp(l.qty * l.price_rp) + '</strong>' +
-            '<button type="button" class="danger sm" onclick="removeLine(\'' + l.uid + '\')">x</button>' +
-          '</div>' +
-        '</div>'
-      ).join("");
+      el.innerHTML = lines.map(l => {
+        const unitPrice = numOrZero(l.price ?? l.price_rp ?? 0);
+        const qty = numOrZero(l.qty || 0);
+        return (
+          '<div class="line-card">' +
+            '<div><strong>' + esc(l.name) + '</strong> <span class="muted">' + rp(unitPrice) + '/' + esc(l.unit) + '</span></div>' +
+            '<div class="qty-box">' +
+              '<input type="number" step="' + (l.unit === "kg" ? "0.1" : "1") + '" min="0" value="' + qty + '" oninput="changeQty(\'' + l.uid + '\', this.value)" />' +
+              '<span class="muted">' + esc(l.unit) + '</span>' +
+              '<strong>' + rp(Math.round(qty * unitPrice)) + '</strong>' +
+              '<button type="button" class="danger sm" onclick="removeLine(\'' + l.uid + '\')">x</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
     }
 
     function setPayStatus(st) {
@@ -2068,13 +2142,16 @@
     }
 
     function calcSummary() {
-      const total = lines.reduce((sum, l) => sum + Math.round(Number(l.qty || 0) * Number(l.price_rp || 0)), 0);
-      const dpVal = Math.max(0, Number(document.getElementById("dpInput").value || 0));
+      const total = lines.reduce((sum, l) => {
+        const unitPrice = numOrZero(l.price ?? l.price_rp ?? 0);
+        return sum + Math.round(numOrZero(l.qty || 0) * unitPrice);
+      }, 0);
+      const dpVal = Math.max(0, numOrZero(document.getElementById("dpInput").value || 0));
       let paid = 0;
       if (payStatus === "LUNAS") paid = total;
       else if (payStatus === "DP") paid = Math.min(total, dpVal);
       const due = Math.max(0, total - paid);
-      const maxDays = lines.reduce((m, l) => Math.max(m, Number(l.days || 2)), 2);
+      const maxDays = lines.reduce((m, l) => Math.max(m, numOrZero(l.days ?? 2)), 2);
       const est = new Date(Date.now() + maxDays * 86400000);
       est.setMinutes(est.getMinutes() - est.getTimezoneOffset());
       return { total, paid, due, estDoneAt: est.toISOString().slice(0, 16) };
@@ -2155,25 +2232,37 @@
       if (!name) return alert("Nama pelanggan wajib diisi.");
 
       const s = calcSummary();
+      const parfumVal = document.getElementById("parfumSelect").value;
+      const notesVal = document.getElementById("notesInput").value.trim();
+      const itemsSnapshot = lines.map(l => {
+        const unitPrice = numOrZero(l.price ?? l.price_rp ?? 0);
+        return {
+          name: l.name,
+          qty: numOrZero(l.qty || 0),
+          unit: l.unit,
+          price: unitPrice,
+          price_rp: unitPrice
+        };
+      });
 
       if (isDemoMode) {
         const newId = Date.now();
-        const created = {
+        const created = normalizeOrder({
           id: newId,
           code: "INV-DEMO-" + String(clientData.orders.length + 1).padStart(3, "0"),
           customerName: name,
           customerPhone: phone,
-          parfum: document.getElementById("parfumSelect").value,
+          parfum: parfumVal,
           photo: dropPhoto,
-          notes: document.getElementById("notesInput").value.trim(),
+          notes: notesVal,
           status: "REKAP",
-          payStatus: payStatus,
+          payStatus,
           total: s.total,
           paidAmount: s.paid,
           dropAt: new Date().toISOString().slice(0, 16),
           estDoneAt: s.estDoneAt,
-          items: lines.map(l => ({ name: l.name, qty: l.qty, unit: l.unit, price: l.price_rp }))
-        };
+          items: itemsSnapshot
+        });
         clientData.orders.unshift(created);
         resetForm();
         openNotaModal(created, "FULL");
@@ -2189,25 +2278,51 @@
           p_tenant_id: session.tenant_id,
           p_customer_name: name,
           p_customer_phone: phone,
-          p_parfum_name: document.getElementById("parfumSelect").value,
+          p_parfum_name: parfumVal,
           p_photo_url: dropPhoto,
-          p_notes: document.getElementById("notesInput").value.trim(),
+          p_notes: notesVal,
           p_pay_status: payStatus,
           p_paid_rp: s.paid,
-          p_items: lines.map(l => ({
-            service_id: l.service_id,
-            name: l.name,
-            unit: l.unit,
-            qty: l.qty,
-            price_rp: l.price_rp,
-            days: l.days
-          }))
+          p_items: lines.map(l => {
+            const unitPrice = numOrZero(l.price ?? l.price_rp ?? 0);
+            return {
+              service_id: l.service_id,
+              name: l.name,
+              unit: l.unit,
+              qty: numOrZero(l.qty || 0),
+              price: unitPrice,
+              price_rp: unitPrice,
+              days: numOrZero(l.days ?? 2)
+            };
+          })
         });
-        if (!res.ok) return alert(res.message || "Gagal menyimpan.");
+        if (!res || !res.ok) return alert((res && res.message) || "Gagal menyimpan.");
+
+        const snapshot = normalizeOrder({
+          id: res.order_id ?? res.id ?? Date.now(),
+          code: res.order_code ?? res.code ?? ("INV-" + Date.now().toString().slice(-5)),
+          customerName: name,
+          customerPhone: phone,
+          parfum: parfumVal,
+          photo: dropPhoto,
+          notes: notesVal,
+          status: "REKAP",
+          payStatus,
+          total: s.total,
+          paidAmount: s.paid,
+          dropAt: new Date().toISOString().slice(0, 16),
+          estDoneAt: s.estDoneAt,
+          items: itemsSnapshot
+        });
+
         await reloadClientBundle();
         resetForm();
-        const created = (clientData.orders || []).find(o => o.id === res.order_id);
-        if (created) openNotaModal(created, "FULL");
+
+        const targetId = res.order_id ?? res.id;
+        const matched = (clientData.orders || []).find(
+          o => targetId != null && String(o.id ?? o.order_id) === String(targetId)
+        );
+        openNotaModal(normalizeOrder(matched || snapshot, snapshot), "FULL");
       } finally {
         btn.disabled = false;
         btn.textContent = "Simpan & Buat Faktur";
@@ -2234,15 +2349,23 @@
       return d;
     }
 
-    function buildInvoiceText(o) {
-      const due = Math.max(0, Number(o.total || 0) - Number(o.paidAmount || 0));
+    function buildInvoiceText(rawOrder) {
+      const o = normalizeOrder(rawOrder);
+      const due = Math.max(0, numOrZero(o.total) - numOrZero(o.paidAmount));
       const showPay = o.payStatus === "DP" || o.payStatus === "BELUM_LUNAS";
       const itemLines = (o.items || []).length
-        ? o.items.map(i => i.name + " (" + i.qty + " " + i.unit + ") = " + rp(i.qty * i.price))
+        ? o.items.map(i => {
+            const qty = numOrZero(i.qty);
+            const unitPrice = numOrZero(i.price ?? i.price_rp ?? 0);
+            return i.name + " (" + qty + " " + i.unit + ") = " + rp(Math.round(qty * unitPrice));
+          })
         : ["-"];
 
+      const laundryName = (clientData && clientData.tenant && clientData.tenant.laundryName) || "Laundry Tanyoe";
+      const bankInfo = (clientData && clientData.tenant && clientData.tenant.bankInfo) || "";
+
       return [
-        clientData.tenant.laundryName,
+        laundryName,
         "No " + o.code + " - " + o.customerName,
         "Masuk: " + (o.dropAt || "").replace("T", " "),
         "Estimasi Selesai: " + (o.estDoneAt || "").replace("T", " "),
@@ -2254,7 +2377,7 @@
         "Total: " + rp(o.total),
         "Dibayar: " + rp(o.paidAmount) + " (" + o.payStatus + ")",
         ...(due > 0 ? ["Sisa: " + rp(due)] : []),
-        ...(showPay && clientData.tenant.bankInfo ? ["Rekening: " + clientData.tenant.bankInfo] : [])
+        ...(showPay && bankInfo ? ["Rekening: " + bankInfo] : [])
       ].join("\n");
     }
 
@@ -2265,15 +2388,18 @@
     }
 
     function sendWaDone(o) {
-      const msg = "Halo " + o.customerName + ", cucian Anda (" + o.code + " - " + clientData.tenant.laundryName + ") sudah selesai dan sudah dapat diambil.";
+      const laundryName = (clientData && clientData.tenant && clientData.tenant.laundryName) || "Laundry Tanyoe";
+      const msg = "Halo " + o.customerName + ", cucian Anda (" + o.code + " - " + laundryName + ") sudah selesai dan sudah dapat diambil.";
       const num = cleanPhone(o.customerPhone);
       window.open(num ? "https://wa.me/" + num + "?text=" + encodeURIComponent(msg) : "https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
     }
 
-    function renderNotaCanvas(o, done) {
+    function renderNotaCanvas(rawOrder, done) {
+      const o = normalizeOrder(rawOrder);
       const txtLines = buildInvoiceText(o).split("\n");
       const showPay = o.payStatus === "DP" || o.payStatus === "BELUM_LUNAS";
-      const hasQris = showPay && Boolean(clientData.tenant.qrisImage);
+      const qrisImgSrc = (clientData && clientData.tenant && clientData.tenant.qrisImage) || "";
+      const hasQris = showPay && Boolean(qrisImgSrc);
       const w = 420;
       const canvas = document.createElement("canvas");
       canvas.width = w;
@@ -2292,7 +2418,7 @@
           done(canvas.toDataURL("image/png"));
         };
         qImg.onerror = () => done(canvas.toDataURL("image/png"));
-        qImg.src = clientData.tenant.qrisImage;
+        qImg.src = qrisImgSrc;
       } else {
         done(canvas.toDataURL("image/png"));
       }
@@ -2303,7 +2429,8 @@
       document.getElementById("thermalPrintArea").className = "thermal-print-only " + sz;
     }
 
-    function openNotaModal(order, mode = "FULL") {
+    function openNotaModal(rawOrder, mode = "FULL") {
+      const order = normalizeOrder(rawOrder);
       const isFull = mode === "FULL";
       document.getElementById("notaActionBar").classList.toggle("hidden", !isFull);
 
@@ -2341,7 +2468,7 @@
       if (!clientData) return;
       const q = document.getElementById("rekapSearch").value.trim().toLowerCase();
       const box = document.getElementById("rekapList");
-      const list = (clientData.orders || []).filter(o => {
+      const list = (clientData.orders || []).map(o => normalizeOrder(o)).filter(o => {
         if (o.status !== "REKAP") return false;
         if (!q) return true;
         return (
@@ -2357,7 +2484,7 @@
       }
 
       box.innerHTML = list.map(o => {
-        const due = Math.max(0, Number(o.total || 0) - Number(o.paidAmount || 0));
+        const due = Math.max(0, numOrZero(o.total) - numOrZero(o.paidAmount));
         const badge = o.payStatus === "LUNAS"
           ? '<span class="badge ok">LUNAS</span>'
           : o.payStatus === "DP"
@@ -2399,7 +2526,7 @@
         p_order_id: orderId,
         p_confirmed_paid: true
       });
-      if (!res.ok) return alert(res.message || "Gagal.");
+      if (!res || !res.ok) return alert((res && res.message) || "Gagal.");
       await reloadClientBundle();
       renderRekap();
     }
@@ -2408,21 +2535,21 @@
       if (!clientData) return;
       const month = document.getElementById("ownerMonth").value || new Date().toISOString().slice(0, 7);
       const today = new Date().toISOString().slice(0, 10);
-      const orders = clientData.orders || [];
+      const orders = (clientData.orders || []).map(o => normalizeOrder(o));
       const mOrders = orders.filter(o => (o.dropAt || "").startsWith(month));
       const tOrders = orders.filter(o => (o.dropAt || "").startsWith(today));
 
       document.getElementById("ownerKpis").innerHTML =
-        '<div class="kpi"><small>Omzet Hari Ini</small><strong>' + rp(tOrders.reduce((s, o) => s + o.total, 0)) + '</strong></div>' +
-        '<div class="kpi"><small>Omzet (' + month + ')</small><strong>' + rp(mOrders.reduce((s, o) => s + o.total, 0)) + '</strong></div>' +
-        '<div class="kpi"><small>Uang Masuk</small><strong>' + rp(mOrders.reduce((s, o) => s + o.paidAmount, 0)) + '</strong></div>' +
-        '<div class="kpi"><small>Belum Lunas</small><strong>' + rp(mOrders.reduce((s, o) => s + Math.max(0, o.total - o.paidAmount), 0)) + '</strong></div>';
+        '<div class="kpi"><small>Omzet Hari Ini</small><strong>' + rp(tOrders.reduce((s, o) => s + numOrZero(o.total), 0)) + '</strong></div>' +
+        '<div class="kpi"><small>Omzet (' + month + ')</small><strong>' + rp(mOrders.reduce((s, o) => s + numOrZero(o.total), 0)) + '</strong></div>' +
+        '<div class="kpi"><small>Uang Masuk</small><strong>' + rp(mOrders.reduce((s, o) => s + numOrZero(o.paidAmount), 0)) + '</strong></div>' +
+        '<div class="kpi"><small>Belum Lunas</small><strong>' + rp(mOrders.reduce((s, o) => s + Math.max(0, numOrZero(o.total) - numOrZero(o.paidAmount)), 0)) + '</strong></div>';
 
       const cMap = {};
       orders.forEach(o => {
         if (!cMap[o.customerName]) cMap[o.customerName] = { name: o.customerName, cnt: 0, total: 0 };
         cMap[o.customerName].cnt += 1;
-        cMap[o.customerName].total += o.total;
+        cMap[o.customerName].total += numOrZero(o.total);
       });
       const top5 = Object.values(cMap).sort((a, b) => b.total - a.total || b.cnt - a.cnt).slice(0, 5);
       document.getElementById("tblTopCust").innerHTML = top5.length
@@ -2442,7 +2569,7 @@
         : '<tr><td colspan="3" class="muted">Tidak ada missed customer.</td></tr>';
 
       const pMap = {};
-      orders.forEach(o => { if (o.parfum) pMap[o.parfum] = (pMap[o.parfum] || 0) + 1; });
+      orders.forEach(o => { if (o.parfum && o.parfum !== "-") pMap[o.parfum] = (pMap[o.parfum] || 0) + 1; });
       const topParfum = Object.entries(pMap).sort((a, b) => b[1] - a[1]);
       document.getElementById("tblParfum").innerHTML = topParfum.length
         ? topParfum.map(([k, v]) => '<tr><td>' + esc(k) + '</td><td>' + v + 'x</td></tr>').join("")
@@ -2475,7 +2602,7 @@
     function renderHistory() {
       initListDelegates();
       const box = document.getElementById("historyList");
-      const done = (clientData && clientData.orders ? clientData.orders : []).filter(o => o.status === "SELESAI");
+      const done = (clientData && clientData.orders ? clientData.orders : []).map(o => normalizeOrder(o)).filter(o => o.status === "SELESAI");
       box.innerHTML = done.length
         ? done.map(o =>
           '<div class="rekap-row">' +
@@ -2510,7 +2637,7 @@
         p_missed_msg: document.getElementById("setMissedMsg").value,
         p_parfums: parfums
       });
-      if (!res.ok) return alert(res.message || "Gagal menyimpan.");
+      if (!res || !res.ok) return alert((res && res.message) || "Gagal menyimpan.");
       await reloadClientBundle();
       alert("Pengaturan tersimpan.");
     }
@@ -2527,8 +2654,8 @@
 
       box.innerHTML = list.map((s, idx) => {
         const unitVal = esc(s.unit || "kg");
-        const priceVal = Number(s.price ?? s.price_rp ?? 0);
-        const daysVal = Number(s.days ?? s.duration_days ?? 2);
+        const priceVal = numOrZero(s.price ?? s.price_rp ?? 0);
+        const daysVal = numOrZero(s.days ?? s.duration_days ?? 2);
 
         if (editingSvcIdx === idx) {
           return (
@@ -2592,8 +2719,8 @@
       if (!clientData || !Array.isArray(clientData.services) || !clientData.services[idx]) return;
       const name = document.getElementById("editSvcName_" + idx).value.trim();
       const unit = document.getElementById("editSvcUnit_" + idx).value;
-      const price = Math.max(0, Number(document.getElementById("editSvcPrice_" + idx).value || 0));
-      const days = Math.max(0, Number(document.getElementById("editSvcDays_" + idx).value || 0));
+      const price = Math.max(0, numOrZero(document.getElementById("editSvcPrice_" + idx).value || 0));
+      const days = Math.max(0, numOrZero(document.getElementById("editSvcDays_" + idx).value || 0));
       if (!name) return alert("Jenis cucian wajib diisi.");
 
       const prev = clientData.services[idx];
@@ -2623,8 +2750,8 @@
       if (!Array.isArray(clientData.services)) clientData.services = [];
       const name = document.getElementById("addSvcName").value.trim();
       const unit = document.getElementById("addSvcUnit").value;
-      const price = Math.max(0, Number(document.getElementById("addSvcPrice").value || 0));
-      const days = Math.max(0, Number(document.getElementById("addSvcDays").value || 2));
+      const price = Math.max(0, numOrZero(document.getElementById("addSvcPrice").value || 0));
+      const days = Math.max(0, numOrZero(document.getElementById("addSvcDays").value || 2));
       if (!name) return alert("Jenis cucian wajib diisi.");
       clientData.services.push(normalizeService({ id: null, name, unit, price, days }));
       document.getElementById("addSvcName").value = "";
@@ -2740,43 +2867,55 @@
       const planId = document.getElementById("reqSubPlan").value;
       if (!planId) return alert("Pilih paket langganan terlebih dahulu.");
       const notes = document.getElementById("reqSubNotes").value.trim();
-      const res = await callRpc("tenant_req_sub", {
-        p_tenant_id: session.tenant_id,
-        p_plan_id: planId,
-        p_proof_image: subProofPhoto,
-        p_notes: notes
-      });
-      if (!res.ok) return alert(res.message || "Gagal mengirim request.");
-      subProofPhoto = "";
-      document.getElementById("reqSubProof").value = "";
-      document.getElementById("reqSubProofPreview").style.display = "none";
-      document.getElementById("reqSubNotes").value = "";
-      await reloadClientBundle();
-      renderSubscribeTab();
-      alert("Request langganan terkirim ke Super Admin IDEA.");
+      const btn = document.getElementById("btnSubmitSubReq");
+      if (btn) { btn.disabled = true; btn.textContent = "Mengirim..."; }
+      try {
+        const res = await callRpc("tenant_req_sub", {
+          p_tenant_id: session.tenant_id,
+          p_plan_id: planId,
+          p_proof_image: subProofPhoto,
+          p_notes: notes
+        });
+        if (!res || !res.ok) return alert((res && res.message) || "Gagal mengirim request.");
+        subProofPhoto = "";
+        document.getElementById("reqSubProof").value = "";
+        document.getElementById("reqSubProofPreview").style.display = "none";
+        document.getElementById("reqSubNotes").value = "";
+        await reloadClientBundle();
+        renderSubscribeTab();
+        alert("Request langganan terkirim ke Super Admin IDEA.");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Kirim Request Langganan"; }
+      }
     }
 
     async function submitFeedback() {
       if (isDemoMode) return alert("Fitur kirim masukan aktif untuk outlet terdaftar.");
       const txt = document.getElementById("feedbackText").value.trim();
       if (!txt) return alert("Isi pesan dulu.");
-      const res = await callRpc("tenant_feedback", { p_tenant_id: session.tenant_id, p_message: txt });
-      if (!res.ok) return alert(res.message || "Gagal mengirim.");
-      document.getElementById("feedbackText").value = "";
-      await reloadClientBundle();
-      renderSubscribeTab();
-      alert("Terkirim ke IDEA.");
+      const btn = document.getElementById("btnSubmitFeedback");
+      if (btn) { btn.disabled = true; btn.textContent = "Mengirim..."; }
+      try {
+        const res = await callRpc("tenant_feedback", { p_tenant_id: session.tenant_id, p_message: txt });
+        if (!res || !res.ok) return alert((res && res.message) || "Gagal mengirim.");
+        document.getElementById("feedbackText").value = "";
+        await reloadClientBundle();
+        renderSubscribeTab();
+        alert("Terkirim ke IDEA.");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Kirim Masukan"; }
+      }
     }
 
     // ===== SUPER ADMIN =====
     async function reloadSaDashboard() {
       const res = await callRpc("sa_dashboard", {});
-      if (!res.ok) return alert("Gagal memuat dashboard Super Admin.");
+      if (!res || !res.ok) return alert("Gagal memuat dashboard Super Admin.");
       saData = res;
       saData.plans = Array.isArray(saData.plans) ? saData.plans.map(normalizePlan) : [];
       const tenants = saData.tenants || [];
-      const totalOrders = tenants.reduce((s, t) => s + Number(t.totalOrders || 0), 0);
-      const totalOmzet = tenants.reduce((s, t) => s + Number(t.totalOmzet || 0), 0);
+      const totalOrders = tenants.reduce((s, t) => s + numOrZero(t.totalOrders), 0);
+      const totalOmzet = tenants.reduce((s, t) => s + numOrZero(t.totalOmzet), 0);
       const pendingReq = (saData.subRequests || []).filter(r => r.status === "PENDING").length;
 
       document.getElementById("saKpis").innerHTML =
@@ -2877,7 +3016,7 @@
 
     async function saApproveReq(reqId, approve) {
       const res = await callRpc("sa_approve_sub", { p_request_id: reqId, p_approve: approve });
-      if (!res.ok) return alert(res.message);
+      if (!res || !res.ok) return alert((res && res.message) || "Gagal memproses.");
       await reloadSaDashboard();
       renderSaClients();
       alert(res.message);
@@ -2893,7 +3032,7 @@
         p_plan_code: document.getElementById("saNewPlan").value,
         p_duration_days: document.getElementById("saNewPlan").value === "YEARLY" ? 365 : 30
       });
-      if (!res.ok) return alert(res.message);
+      if (!res || !res.ok) return alert((res && res.message) || "Gagal membuat client.");
       ["saNewCode", "saNewLaundry", "saNewOwner", "saNewUser", "saNewPass"].forEach(id => document.getElementById(id).value = "");
       await reloadSaDashboard();
       renderSaClients();
@@ -2911,7 +3050,7 @@
           expires_at: document.getElementById("saExp_" + tenantId).value
         }
       });
-      if (!res.ok) return alert(res.message);
+      if (!res || !res.ok) return alert((res && res.message) || "Gagal memperbarui.");
       await reloadSaDashboard();
       renderSaClients();
       alert(res.message);
@@ -2920,7 +3059,7 @@
     async function saDeleteClient(tenantId, name) {
       if (!confirm('Hapus permanen "' + name + '" beserta skema tabel terpisahnya?')) return;
       const res = await callRpc("sa_delete_client", { p_tenant_id: tenantId });
-      if (!res.ok) return alert(res.message);
+      if (!res || !res.ok) return alert((res && res.message) || "Gagal menghapus.");
       await reloadSaDashboard();
       renderSaClients();
       alert(res.message);
@@ -2953,8 +3092,8 @@
 
       const rawCode = document.getElementById("addPlanCode").value.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "_");
       const name = document.getElementById("addPlanName").value.trim();
-      const price = Math.max(0, Number(document.getElementById("addPlanPrice").value || 0));
-      const days = Math.max(1, Number(document.getElementById("addPlanDays").value || 30));
+      const price = Math.max(0, numOrZero(document.getElementById("addPlanPrice").value || 0));
+      const days = Math.max(1, numOrZero(document.getElementById("addPlanDays").value || 30));
 
       if (!name) return alert("Nama paket wajib diisi.");
       const code = rawCode || ("PLAN_" + (saData.plans.length + 1));
@@ -2987,10 +3126,10 @@
           id: p.id,
           code: p.code,
           name: p.name,
-          price: Number(p.price || 0),
-          price_rp: Number(p.price || 0),
-          days: Number(p.days || 30),
-          duration_days: Number(p.days || 30),
+          price: numOrZero(p.price || 0),
+          price_rp: numOrZero(p.price || 0),
+          days: numOrZero(p.days || 30),
+          duration_days: numOrZero(p.days || 30),
           is_active: true
         }));
 
@@ -3106,7 +3245,7 @@
         p_op: "SEND_BROADCAST",
         p_payload: { target_tenant_id: document.getElementById("saBcTarget").value, title, body }
       });
-      if (!res.ok) return alert(res.message);
+      if (!res || !res.ok) return alert((res && res.message) || "Gagal mengirim.");
       document.getElementById("saBcTitle").value = "";
       document.getElementById("saBcBody").value = "";
       await reloadSaDashboard();
@@ -3146,7 +3285,7 @@
           auth_active: document.getElementById("saAuthA_" + tenantId).value === "true"
         }
       });
-      if (!res.ok) return alert(res.message);
+      if (!res || !res.ok) return alert((res && res.message) || "Gagal menyimpan auth.");
       await reloadSaDashboard();
       renderSaAuth();
       alert(res.message);
