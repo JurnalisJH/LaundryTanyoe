@@ -1364,6 +1364,7 @@
     let landingCmsCache = {};
     let landingPlansCache = [];
     let editingSvcIdx = null;
+    let navbarSyncDate = new Date();
 
     let payStatus = "LUNAS";
     let lines = [];
@@ -1375,6 +1376,92 @@
     function numOrZero(v) {
       const n = Number(v);
       return Number.isFinite(n) ? n : 0;
+    }
+
+    function pad2(n) {
+      return String(Math.max(0, Math.floor(n))).padStart(2, "0");
+    }
+
+    function parseFlexibleDate(val, fallback = new Date()) {
+      if (val instanceof Date && !isNaN(val.getTime())) return new Date(val.getTime());
+      if (typeof val === "number" && Number.isFinite(val)) {
+        const d = new Date(val);
+        if (!isNaN(d.getTime())) return d;
+      }
+      if (typeof val === "string" && val.trim()) {
+        const s = val.trim();
+        // Format YYYY-MM-DD (tanggal saja) -> pakai jam dari navbarSyncDate agar konsisten
+        const dateOnlyMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (dateOnlyMatch) {
+          const base = navbarSyncDate instanceof Date && !isNaN(navbarSyncDate.getTime())
+            ? navbarSyncDate
+            : new Date();
+          return new Date(
+            Number(dateOnlyMatch[1]),
+            Number(dateOnlyMatch[2]) - 1,
+            Number(dateOnlyMatch[3]),
+            base.getHours(),
+            base.getMinutes(),
+            base.getSeconds(),
+            0
+          );
+        }
+        // Format YYYY-MM-DD HH:mm:ss(.sss) atau ISO timestamp
+        const normalized = s.replace(" ", "T");
+        const parsed = new Date(normalized);
+        if (!isNaN(parsed.getTime())) return parsed;
+      }
+      return new Date(fallback.getTime());
+    }
+
+    // Tanggal & jam sampai detik saja, tanpa milidetik: YYYY-MM-DD HH:mm:ss
+    function formatDateTimeSec(val) {
+      const d = parseFlexibleDate(val, navbarSyncDate);
+      return (
+        d.getFullYear() + "-" +
+        pad2(d.getMonth() + 1) + "-" +
+        pad2(d.getDate()) + " " +
+        pad2(d.getHours()) + ":" +
+        pad2(d.getMinutes()) + ":" +
+        pad2(d.getSeconds())
+      );
+    }
+
+    // Cukup tanggal saja: YYYY-MM-DD
+    function formatDateOnly(val) {
+      if (typeof val === "string") {
+        const match = val.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+        if (match) return match[1];
+      }
+      const d = parseFlexibleDate(val, navbarSyncDate);
+      return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+    }
+
+    function getNavbarDate() {
+      if (navbarSyncDate instanceof Date && !isNaN(navbarSyncDate.getTime())) {
+        return new Date(navbarSyncDate.getTime());
+      }
+      return new Date();
+    }
+
+    function computeEstDoneDateStr(baseDate, days = 2) {
+      const d = parseFlexibleDate(baseDate, getNavbarDate());
+      const addDays = Math.max(0, numOrZero(days));
+      const target = new Date(d.getFullYear(), d.getMonth(), d.getDate() + addDays);
+      return (
+        target.getFullYear() + "-" +
+        pad2(target.getMonth() + 1) + "-" +
+        pad2(target.getDate())
+      );
+    }
+
+    function formatCustomerLine(name, phone) {
+      const n = String(name || "").trim();
+      const p = String(phone || "").trim();
+      if (n && p && n !== "-") return n + " - " + p;
+      if (n && n !== "-") return n;
+      if (p) return p;
+      return "-";
     }
 
     function normalizePlan(p) {
@@ -1440,11 +1527,19 @@
       const payStatusVal = String(o.payStatus ?? o.pay_status ?? fb.payStatus ?? "LUNAS").trim() || "LUNAS";
 
       const rawCustomerName = String(
-        o.customerName ?? o.customer_name ?? o.name ?? fb.customerName ?? ""
+        o.customerName ?? o.customer_name ?? o.pelanggan_nama ?? o.nama_pelanggan ?? o.name ?? fb.customerName ?? ""
       ).trim();
       const rawCustomerPhone = String(
-        o.customerPhone ?? o.customer_phone ?? o.phone ?? fb.customerPhone ?? ""
+        o.customerPhone ?? o.customer_phone ?? o.phone ?? o.no_wa ?? o.no_hp ?? o.wa ?? fb.customerPhone ?? ""
       ).trim();
+
+      const rawDropAt = o.dropAt ?? o.drop_at ?? o.created_at ?? fb.dropAt ?? getNavbarDate();
+      const dropAtSec = formatDateTimeSec(rawDropAt);
+
+      const rawEst = o.estDoneAt ?? o.est_done_at ?? fb.estDoneAt ?? "";
+      const estDateOnly = rawEst
+        ? formatDateOnly(rawEst)
+        : computeEstDoneDateStr(parseFlexibleDate(rawDropAt, getNavbarDate()), 2);
 
       return {
         id: o.id ?? o.order_id ?? fb.id ?? Date.now(),
@@ -1458,8 +1553,8 @@
         payStatus: payStatusVal,
         total,
         paidAmount,
-        dropAt: String(o.dropAt ?? o.drop_at ?? o.created_at ?? fb.dropAt ?? new Date().toISOString().slice(0, 16)),
-        estDoneAt: String(o.estDoneAt ?? o.est_done_at ?? fb.estDoneAt ?? ""),
+        dropAt: dropAtSec,
+        estDoneAt: estDateOnly,
         items
       };
     }
@@ -1539,13 +1634,17 @@
 
     function updateClock() {
       const now = new Date();
+      navbarSyncDate = now;
       const hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][now.getDay()];
       const tgl = now.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
-      const jam = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      const jam = pad2(now.getHours()) + ":" + pad2(now.getMinutes()) + ":" + pad2(now.getSeconds());
       const el = document.getElementById("hdrClock");
       if (el) el.textContent = hari + ", " + tgl + " • " + jam;
+      if (!document.getElementById("pageDropoff")?.classList.contains("hidden")) {
+        renderCalc();
+      }
     }
-    setInterval(updateClock, 15000);
+    setInterval(updateClock, 1000);
 
     function bindLoginEvents() {
       const uInput = document.getElementById("loginUsername");
@@ -1566,6 +1665,7 @@
     }
 
     window.addEventListener("DOMContentLoaded", async () => {
+      updateClock();
       bindLoginEvents();
       initListDelegates();
       activeRouteSlug = getPathSlug();
@@ -1784,8 +1884,9 @@
       isDemoMode = true;
       editingSvcIdx = null;
       session = { role: "CLIENT", tenant_id: "DEMO", laundry_name: "Demo Laundry Sejahtera" };
-      const nowIso = new Date().toISOString().slice(0, 16);
-      const estIso = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 16);
+      const navDate = getNavbarDate();
+      const nowSec = formatDateTimeSec(navDate);
+      const estDate = computeEstDoneDateStr(navDate, 2);
       clientData = {
         ok: true,
         tenant: {
@@ -1805,8 +1906,8 @@
           normalizeService({ id: 4, name: "Cuci Sepatu", unit: "pasang", price: 30000, days: 3 })
         ],
         customers: [
-          { id: 1, name: "Cut Putri", phone: "081260001111", lastDrop: nowIso },
-          { id: 2, name: "Teuku Farhan", phone: "081370002222", lastDrop: "2026-11-10T10:00" }
+          { id: 1, name: "Cut Putri", phone: "081260001111", lastDrop: nowSec },
+          { id: 2, name: "Teuku Farhan", phone: "081370002222", lastDrop: "2026-11-10 10:00:00" }
         ],
         orders: [
           normalizeOrder({
@@ -1820,8 +1921,8 @@
             payStatus: "LUNAS",
             total: 28000,
             paidAmount: 28000,
-            dropAt: nowIso,
-            estDoneAt: estIso,
+            dropAt: nowSec,
+            estDoneAt: estDate,
             items: [{ name: "Cuci Komplit Setrika", qty: 4, unit: "kg", price: 7000, price_rp: 7000 }]
           }),
           normalizeOrder({
@@ -1835,8 +1936,8 @@
             payStatus: "DP",
             total: 50000,
             paidAmount: 20000,
-            dropAt: nowIso,
-            estDoneAt: estIso,
+            dropAt: nowSec,
+            estDoneAt: estDate,
             items: [{ name: "Bedcover Besar", qty: 2, unit: "pcs", price: 25000, price_rp: 25000 }]
           })
         ],
@@ -1863,9 +1964,9 @@
       document.getElementById("demoModeBanner").classList.remove("hidden");
       document.getElementById("btnClientReload").classList.add("hidden");
 
-      hydrateClientUi();
       updateClock();
-      document.getElementById("ownerMonth").value = new Date().toISOString().slice(0, 7);
+      hydrateClientUi();
+      document.getElementById("ownerMonth").value = formatDateOnly(getNavbarDate()).slice(0, 7);
       showPage("dropoff");
     }
 
@@ -1945,13 +2046,13 @@
       editingSvcIdx = null;
       document.getElementById("demoModeBanner").classList.add("hidden");
       document.getElementById("btnClientReload").classList.remove("hidden");
+      updateClock();
       await reloadClientBundle();
       document.getElementById("landingScreen").classList.add("hidden");
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("saShell").classList.add("hidden");
       document.getElementById("clientShell").classList.remove("hidden");
-      updateClock();
-      document.getElementById("ownerMonth").value = new Date().toISOString().slice(0, 7);
+      document.getElementById("ownerMonth").value = formatDateOnly(getNavbarDate()).slice(0, 7);
       showPage("dropoff");
     }
 
@@ -1973,7 +2074,7 @@
           if (!btn) return;
           const act = btn.dataset.act;
           const oid = btn.dataset.id;
-          const rawOrder = (clientData && clientData.orders ? clientData.orders : []).find(x => String(x.id) === String(oid));
+          const rawOrder = (clientData && clientData.orders ? clientData.orders : []).find(x => String(x.id ?? x.order_id) === String(oid));
           if (!rawOrder) return;
           const o = normalizeOrder(rawOrder);
 
@@ -1990,7 +2091,7 @@
         histBox.addEventListener("click", (e) => {
           const btn = e.target.closest("button[data-act='nota-hist']");
           if (!btn) return;
-          const rawOrder = (clientData && clientData.orders ? clientData.orders : []).find(x => String(x.id) === String(btn.dataset.id));
+          const rawOrder = (clientData && clientData.orders ? clientData.orders : []).find(x => String(x.id ?? x.order_id) === String(btn.dataset.id));
           if (rawOrder) openNotaModal(normalizeOrder(rawOrder), "VIEW_ONLY");
         });
       }
@@ -2062,7 +2163,7 @@
       box.innerHTML = list.slice(0, 6).map(c =>
         '<div class="suggestion-item" onclick="pickCustomer(' + c.id + ')">' +
           '<div><strong>' + esc(c.name) + '</strong> <span class="muted">' + esc(c.phone || "-") + '</span></div>' +
-          '<span class="muted">' + esc((c.lastDrop || "-").slice(0, 10)) + '</span>' +
+          '<span class="muted">' + esc(formatDateOnly(c.lastDrop || "-")) + '</span>' +
         '</div>'
       ).join("");
       box.classList.toggle("open", list.length > 0);
@@ -2159,9 +2260,10 @@
       else if (payStatus === "DP") paid = Math.min(total, dpVal);
       const due = Math.max(0, total - paid);
       const maxDays = lines.reduce((m, l) => Math.max(m, numOrZero(l.days ?? 2)), 2);
-      const est = new Date(Date.now() + maxDays * 86400000);
-      est.setMinutes(est.getMinutes() - est.getTimezoneOffset());
-      return { total, paid, due, estDoneAt: est.toISOString().slice(0, 16) };
+      const baseNav = getNavbarDate();
+      const dropAtSec = formatDateTimeSec(baseNav);
+      const estDateOnly = computeEstDoneDateStr(baseNav, maxDays);
+      return { total, paid, due, dropAt: dropAtSec, estDoneAt: estDateOnly };
     }
 
     function renderCalc() {
@@ -2169,7 +2271,7 @@
       document.getElementById("sumTotal").textContent = rp(s.total);
       document.getElementById("sumPaid").textContent = rp(s.paid);
       document.getElementById("sumDue").textContent = rp(s.due);
-      document.getElementById("sumEst").textContent = s.estDoneAt.replace("T", " ");
+      document.getElementById("sumEst").textContent = s.estDoneAt;
     }
 
     function handlePhoto(e) {
@@ -2266,7 +2368,7 @@
           payStatus,
           total: s.total,
           paidAmount: s.paid,
-          dropAt: new Date().toISOString().slice(0, 16),
+          dropAt: s.dropAt,
           estDoneAt: s.estDoneAt,
           items: itemsSnapshot
         });
@@ -2285,11 +2387,15 @@
           p_tenant_id: session.tenant_id,
           p_customer_name: name,
           p_customer_phone: phone,
+          p_phone: phone,
+          p_wa: phone,
           p_parfum_name: parfumVal,
           p_photo_url: dropPhoto,
           p_notes: notesVal,
           p_pay_status: payStatus,
           p_paid_rp: s.paid,
+          p_drop_at: s.dropAt,
+          p_est_done_at: s.estDoneAt,
           p_items: lines.map(l => {
             const unitPrice = numOrZero(l.price ?? l.price_rp ?? 0);
             return {
@@ -2317,7 +2423,7 @@
           payStatus,
           total: s.total,
           paidAmount: s.paid,
-          dropAt: new Date().toISOString().slice(0, 16),
+          dropAt: s.dropAt,
           estDoneAt: s.estDoneAt,
           items: itemsSnapshot
         });
@@ -2329,7 +2435,10 @@
         const matched = (clientData.orders || []).find(
           o => targetId != null && String(o.id ?? o.order_id) === String(targetId)
         );
-        openNotaModal(normalizeOrder(matched || snapshot, snapshot), "FULL");
+        const merged = normalizeOrder(matched || snapshot, snapshot);
+        if (!merged.customerPhone && snapshot.customerPhone) merged.customerPhone = snapshot.customerPhone;
+        if ((!merged.customerName || merged.customerName === "-") && snapshot.customerName) merged.customerName = snapshot.customerName;
+        openNotaModal(merged, "FULL");
       } finally {
         btn.disabled = false;
         btn.textContent = "Simpan & Buat Faktur";
@@ -2370,14 +2479,16 @@
 
       const laundryName = (clientData && clientData.tenant && clientData.tenant.laundryName) || "Laundry Tanyoe";
       const bankInfo = (clientData && clientData.tenant && clientData.tenant.bankInfo) || "";
+      const customerLine = formatCustomerLine(o.customerName, o.customerPhone);
+      const masukStr = formatDateTimeSec(o.dropAt || getNavbarDate());
+      const selesaiStr = formatDateOnly(o.estDoneAt || computeEstDoneDateStr(o.dropAt || getNavbarDate(), 2));
 
       return [
         laundryName,
         "No: " + o.code,
-        "Pelanggan: " + (o.customerName || "-"),
-        "No. WA: " + (o.customerPhone || "-"),
-        "Masuk: " + (o.dropAt || "").replace("T", " "),
-        "Estimasi Selesai: " + (o.estDoneAt || "").replace("T", " "),
+        "Pelanggan: " + customerLine,
+        "Masuk: " + masukStr,
+        "Estimasi Selesai: " + selesaiStr,
         "Parfum: " + (o.parfum || "-"),
         "Catatan: " + (o.notes || "-"),
         "",
@@ -2503,7 +2614,7 @@
         return (
           '<div class="rekap-row">' +
             '<div class="rekap-info">' +
-              '<strong>' + esc(o.customerName) + '</strong>' +
+              '<strong>' + esc(formatCustomerLine(o.customerName, o.customerPhone)) + '</strong>' +
               '<span class="muted">' + esc(o.code) + '</span>' +
               badge +
             '</div>' +
@@ -2542,8 +2653,8 @@
 
     function renderOwner() {
       if (!clientData) return;
-      const month = document.getElementById("ownerMonth").value || new Date().toISOString().slice(0, 7);
-      const today = new Date().toISOString().slice(0, 10);
+      const month = document.getElementById("ownerMonth").value || formatDateOnly(getNavbarDate()).slice(0, 7);
+      const today = formatDateOnly(getNavbarDate());
       const orders = (clientData.orders || []).map(o => normalizeOrder(o));
       const mOrders = orders.filter(o => (o.dropAt || "").startsWith(month));
       const tOrders = orders.filter(o => (o.dropAt || "").startsWith(today));
@@ -2565,13 +2676,17 @@
         ? top5.map(c => '<tr><td>' + esc(c.name) + '</td><td>' + c.cnt + 'x</td><td>' + rp(c.total) + '</td></tr>').join("")
         : '<tr><td colspan="3" class="muted">Belum ada data.</td></tr>';
 
-      const nowMs = Date.now();
-      const missed = (clientData.customers || []).filter(c => !c.lastDrop || (nowMs - new Date(c.lastDrop).getTime()) / 86400000 >= 14);
+      const nowMs = getNavbarDate().getTime();
+      const missed = (clientData.customers || []).filter(c => {
+        if (!c.lastDrop) return true;
+        const parsed = parseFlexibleDate(c.lastDrop, getNavbarDate());
+        return (nowMs - parsed.getTime()) / 86400000 >= 14;
+      });
       document.getElementById("tblMissedCust").innerHTML = missed.length
         ? missed.map(c =>
           '<tr>' +
             '<td><strong>' + esc(c.name) + '</strong><br/><span class="muted">' + esc(c.phone || "-") + '</span></td>' +
-            '<td>' + esc((c.lastDrop || "-").slice(0, 10)) + '</td>' +
+            '<td>' + esc(formatDateOnly(c.lastDrop || "-")) + '</td>' +
             '<td><button type="button" class="warn sm" onclick="pingMissed(\'' + esc(c.phone || "") + '\')">WA</button></td>' +
           '</tr>'
         ).join("")
@@ -2589,7 +2704,7 @@
       const slotMap = {};
       orders.forEach(o => {
         if (!o.dropAt) return;
-        const dt = new Date(o.dropAt);
+        const dt = parseFlexibleDate(o.dropAt, getNavbarDate());
         if (isNaN(dt.getTime())) return;
         const found = blocks.find(([start]) => dt.getHours() >= start && dt.getHours() < start + 3);
         if (!found) return;
@@ -2616,7 +2731,7 @@
         ? done.map(o =>
           '<div class="rekap-row">' +
             '<div class="rekap-info">' +
-              '<strong>' + esc(o.customerName) + '</strong>' +
+              '<strong>' + esc(formatCustomerLine(o.customerName, o.customerPhone)) + '</strong>' +
               '<span class="muted">' + esc(o.code) + ' • ' + rp(o.total) + '</span>' +
             '</div>' +
             '<button type="button" class="xs" data-act="nota-hist" data-id="' + esc(o.id) + '">Nota</button>' +
