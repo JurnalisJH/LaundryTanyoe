@@ -20,6 +20,8 @@ export default async function handler(req, res) {
   const { action, payload = {} } = req.body || {};
 
   const rpcMap = {
+    public_landing: "public_get_landing",
+    tenant_by_slug: "public_get_tenant_by_slug",
     unified_login: "verify_unified_login",
     tenant_bundle: "tenant_get_bundle",
     tenant_create_order: "tenant_create_order_multi_item",
