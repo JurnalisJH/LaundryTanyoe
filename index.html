@@ -215,14 +215,6 @@
       margin: 8px 0 4px;
     }
 
-    .lp-reg-card {
-      background: #fff;
-      border: 1.5px solid #99f6e4;
-      border-radius: 16px;
-      padding: 20px;
-      box-shadow: 0 6px 20px rgba(15, 118, 110, 0.06);
-    }
-
     .lp-footer {
       background: #14202b;
       color: #cbd5e1;
@@ -691,6 +683,10 @@
       padding: 14px;
     }
 
+    .modal-box.wide {
+      max-width: 540px;
+    }
+
     .nota-png-preview {
       display: block;
       max-width: 100%;
@@ -757,7 +753,7 @@
         <p id="lpHeroDesc">Aplikasi kasir dan manajemen laundry multi-outlet dengan nota WhatsApp otomatis, pantauan omzet real-time, dan pengingat pelanggan setia.</p>
         <div class="lp-cta-row">
           <button type="button" class="lp-btn-demo" onclick="startDemoMode()">Coba Demo Langsung (Gratis)</button>
-          <button type="button" class="lp-btn-reg" onclick="scrollToRegistration()">Daftar Outlet Baru</button>
+          <button type="button" class="lp-btn-reg" onclick="openRegisterModal()">Daftar Outlet Baru</button>
         </div>
       </div>
     </section>
@@ -775,44 +771,6 @@
         <h2>Paket & Harga Langganan</h2>
         <p id="lpPlansSub" class="muted">Setiap outlet mendapatkan alamat portal khusus (contoh: www.laundrytanyoe.tech/001-namalaundry).</p>
         <div id="lpPlansGrid" class="lp-plans-grid"></div>
-      </div>
-    </section>
-
-    <section id="lpRegistrationSection" class="lp-section" style="padding-top:8px;">
-      <div class="lp-container">
-        <div class="lp-reg-card">
-          <h2 style="margin-bottom:4px; color:var(--brand);">Formulir Pendaftaran Outlet Baru</h2>
-          <p class="muted" style="margin-top:0; margin-bottom:14px;">Isi data outlet dan pilih paket langganan. Setelah konfirmasi, data masuk ke rekap Super Admin dan WhatsApp admin IDEA otomatis terbuka.</p>
-          <div class="grid-2">
-            <div>
-              <div class="field">
-                <label for="regOwnerName">Nama Pemilik</label>
-                <input id="regOwnerName" type="text" placeholder="Nama lengkap pemilik" />
-              </div>
-              <div class="field">
-                <label for="regPhone">Nomor HP / WhatsApp</label>
-                <input id="regPhone" type="tel" placeholder="0812xxxxxxxx" />
-              </div>
-              <div class="field">
-                <label for="regLaundryName">Nama Laundry</label>
-                <input id="regLaundryName" type="text" placeholder="Contoh: Tanyoe Laundry Lam Ara" />
-              </div>
-            </div>
-            <div>
-              <div class="field">
-                <label for="regAddress">Alamat Outlet</label>
-                <textarea id="regAddress" rows="2" placeholder="Jalan, kelurahan/kecamatan, kota"></textarea>
-              </div>
-              <div class="field">
-                <label for="regPlanSelect">Pilihan Paket Langganan</label>
-                <select id="regPlanSelect"></select>
-              </div>
-            </div>
-          </div>
-          <div class="row" style="margin-top:6px;">
-            <button type="button" id="btnConfirmReg" class="primary" onclick="submitOutletRegistration()">Konfirmasi & Kirim ke WA</button>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -875,7 +833,7 @@
     <div id="demoModeBanner" class="demo-banner hidden">
       <span>MODE DEMO INTERAKTIF — Data contoh ini hanya simulasi untuk calon pelanggan.</span>
       <div class="row">
-        <button type="button" class="xs" onclick="exitAndRegister()">Daftar Outlet</button>
+        <button type="button" class="xs" onclick="exitAndRegister()">Daftar Outlet Baru</button>
         <button type="button" class="xs" onclick="exitDemoMode()">Keluar Demo</button>
       </div>
     </div>
@@ -1306,6 +1264,49 @@
     </main>
   </div>
 
+  <!-- ========== MODAL PENDAFTARAN OUTLET BARU ========== -->
+  <div id="registerModal" class="modal-backdrop" onclick="if(event.target===this) closeRegisterModal()">
+    <div class="modal-box wide">
+      <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+        <h3 style="margin:0; color:var(--brand);">Pendaftaran Outlet Baru</h3>
+        <button type="button" class="sm" onclick="closeRegisterModal()">Tutup</button>
+      </div>
+      <p class="muted" style="margin-top:0; margin-bottom:12px;">
+        Lengkapi data outlet dan pilih paket. Setelah konfirmasi, data masuk ke rekap Super Admin dan WhatsApp IDEA terbuka otomatis.
+      </p>
+      <div class="grid-2">
+        <div>
+          <div class="field">
+            <label for="regOwnerName">Nama Pemilik</label>
+            <input id="regOwnerName" type="text" placeholder="Nama lengkap pemilik" />
+          </div>
+          <div class="field">
+            <label for="regPhone">Nomor HP / WhatsApp</label>
+            <input id="regPhone" type="tel" placeholder="0812xxxxxxxx" />
+          </div>
+          <div class="field">
+            <label for="regLaundryName">Nama Laundry</label>
+            <input id="regLaundryName" type="text" placeholder="Contoh: Tanyoe Laundry Lam Ara" />
+          </div>
+        </div>
+        <div>
+          <div class="field">
+            <label for="regAddress">Alamat Outlet</label>
+            <textarea id="regAddress" rows="3" placeholder="Jalan, kelurahan/kecamatan, kota"></textarea>
+          </div>
+          <div class="field">
+            <label for="regPlanSelect">Pilihan Paket Langganan</label>
+            <select id="regPlanSelect"></select>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-end; margin-top:8px;">
+        <button type="button" onclick="closeRegisterModal()">Batal</button>
+        <button type="button" id="btnConfirmReg" class="primary" onclick="submitOutletRegistration()">Konfirmasi & Kirim ke WA</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ========== MODAL NOTA ========== -->
   <div id="notaModal" class="modal-backdrop" onclick="if(event.target===this) closeNota()">
     <div class="modal-box">
@@ -1531,17 +1532,28 @@
         ).join("")
         : '<p class="muted">Hubungi IDEA untuk informasi paket langganan terbaru.</p>';
 
-      const regSel = document.getElementById("regPlanSelect");
-      if (regSel) {
-        regSel.innerHTML = plans.length
-          ? plans.map(p => '<option value="' + esc(p.id) + '" data-name="' + esc(p.name) + '" data-price="' + p.price + '">' + esc(p.name) + ' (' + (p.price === 0 ? "Gratis" : rp(p.price)) + ' / ' + p.days + ' hari)</option>').join("")
-          : '<option value="" data-name="Paket Standard" data-price="0">Paket Standard</option>';
-      }
+      populateRegisterPlans(plans);
     }
 
-    function scrollToRegistration() {
-      const sec = document.getElementById("lpRegistrationSection");
-      if (sec) sec.scrollIntoView({ behavior: "smooth" });
+    function populateRegisterPlans(plans = []) {
+      const regSel = document.getElementById("regPlanSelect");
+      if (!regSel) return;
+      regSel.innerHTML = plans.length
+        ? plans.map(p =>
+            '<option value="' + esc(p.id) + '" data-name="' + esc(p.name) + '" data-price="' + p.price + '">' +
+              esc(p.name) + ' (' + (p.price === 0 ? "Gratis" : rp(p.price)) + ' / ' + p.days + ' hari)' +
+            '</option>'
+          ).join("")
+        : '<option value="" data-name="Paket Standard" data-price="0">Paket Standard</option>';
+    }
+
+    function openRegisterModal() {
+      populateRegisterPlans(landingPlansCache);
+      document.getElementById("registerModal").classList.add("open");
+    }
+
+    function closeRegisterModal() {
+      document.getElementById("registerModal").classList.remove("open");
     }
 
     async function submitOutletRegistration() {
@@ -1576,7 +1588,7 @@
           }
         });
       } catch (e) {
-        // Tetap lanjutkan pembukaan WA agar alur konfirmasi tidak terputus
+        // Tetap lanjutkan ke WhatsApp agar konfirmasi calon klien tidak terhambat
       } finally {
         btn.disabled = false;
         btn.textContent = "Konfirmasi & Kirim ke WA";
@@ -1593,6 +1605,11 @@
       ].join("\n");
 
       window.open("https://wa.me/" + waNum + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+      closeRegisterModal();
+      ["regOwnerName", "regPhone", "regLaundryName", "regAddress"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
       alert("Data pendaftaran dicatat. Silakan lanjutkan konfirmasi di WhatsApp.");
     }
 
@@ -1739,9 +1756,9 @@
       goHomeLanding();
     }
 
-    async function exitAndRegister() {
+    function exitAndRegister() {
       exitDemoMode();
-      setTimeout(scrollToRegistration, 80);
+      setTimeout(openRegisterModal, 120);
     }
 
     async function handleLogin() {
@@ -2540,7 +2557,7 @@
     }
 
     async function submitSubRequest() {
-      if (isDemoMode) return alert("Untuk berlangganan resmi, silakan keluar dari mode demo dan isi formulir pendaftaran outlet.");
+      if (isDemoMode) return alert("Untuk berlangganan resmi, silakan keluar dari mode demo dan klik Daftar Outlet Baru.");
       const planId = document.getElementById("reqSubPlan").value;
       if (!planId) return alert("Pilih paket langganan terlebih dahulu.");
       const notes = document.getElementById("reqSubNotes").value.trim();
