@@ -2297,10 +2297,13 @@
 
     function changeQty(uid, val) {
       const item = lines.find(x => x.uid === uid);
-      if (!item) return;
-      const n = parseFloat(val);
-      item.qty = isNaN(n) || n < 0 ? 0 : n;
-      renderCalc();
+  if (!item) return;
+  const n = parseFloat(val);
+  item.qty = isNaN(n) || n < 0 ? 0 : n;
+  const unitPrice = numOrZero(item.price ?? item.price_rp ?? 0);
+  const subEl = document.getElementById("lineSub_" + uid);
+  if (subEl) subEl.textContent = rp(Math.round(item.qty * unitPrice));
+  renderCalc();
     }
 
     function removeLine(uid) {
@@ -2324,7 +2327,7 @@
             '<div class="qty-box">' +
               '<input type="number" step="' + (l.unit === "kg" ? "0.1" : "1") + '" min="0" value="' + qty + '" oninput="changeQty(\'' + l.uid + '\', this.value)" />' +
               '<span class="muted">' + esc(l.unit) + '</span>' +
-              '<strong>' + rp(Math.round(qty * unitPrice)) + '</strong>' +
+              '<strong id="lineSub_' + l.uid + '">' + rp(Math.round(qty * unitPrice)) + '</strong>' +
               '<button type="button" class="danger sm" onclick="removeLine(\'' + l.uid + '\')">x</button>' +
             '</div>' +
           '</div>'
