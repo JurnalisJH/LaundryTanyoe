@@ -29,7 +29,7 @@
       --danger-ink: #991b1b;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -996,20 +996,40 @@
         <div id="ownerSubTarif" class="hidden">
           <div class="card">
             <h2 style="color:var(--owner);">Pengaturan Tarif</h2>
-            <div id="svcEditor"></div>
-            <div class="row" style="margin-top:8px;">
-              <input id="addSvcName" class="grow" type="text" placeholder="Nama layanan" />
-              <select id="addSvcUnit" style="max-width:100px;">
-                <option value="kg">kg</option>
-                <option value="pcs">pcs</option>
-                <option value="pasang">pasang</option>
-              </select>
-              <input id="addSvcPrice" type="number" min="0" step="500" placeholder="Harga" style="max-width:100px;" />
-              <input id="addSvcDays" type="number" min="0" max="14" value="2" style="max-width:65px;" />
-              <button type="button" class="sm indigo" onclick="addSvcEditor()">+ Tarif</button>
+
+            <div class="summary-box" style="margin-bottom:10px;">
+              <strong style="display:block; margin-bottom:8px;">Tambah Jenis Cucian Baru</strong>
+              <div class="row" style="align-items:flex-end;">
+                <div class="field grow" style="margin-bottom:0;">
+                  <label for="addSvcName">Jenis Cucian</label>
+                  <input id="addSvcName" type="text" placeholder="Nama layanan" />
+                </div>
+                <div class="field" style="min-width:105px; margin-bottom:0;">
+                  <label for="addSvcUnit">Satuan</label>
+                  <select id="addSvcUnit">
+                    <option value="kg">kg</option>
+                    <option value="pcs">pcs</option>
+                    <option value="pasang">pasang</option>
+                  </select>
+                </div>
+                <div class="field" style="min-width:115px; margin-bottom:0;">
+                  <label for="addSvcPrice">Harga</label>
+                  <input id="addSvcPrice" type="number" min="0" step="500" placeholder="Harga" />
+                </div>
+                <div class="field" style="min-width:105px; margin-bottom:0;">
+                  <label for="addSvcDays">Durasi Cuci</label>
+                  <input id="addSvcDays" type="number" min="0" max="14" value="2" />
+                </div>
+                <div style="margin-bottom:0;">
+                  <button type="button" class="sm indigo" onclick="addSvcEditor()">+ Tarif</button>
+                </div>
+              </div>
             </div>
+
+            <div id="svcEditor"></div>
+
             <div class="row" style="margin-top:10px;">
-              <button type="button" class="indigo" onclick="saveTariffs()">Simpan Tarif</button>
+              <button type="button" id="btnSaveTariffs" class="indigo" onclick="saveTariffs()">Simpan Tarif</button>
             </div>
           </div>
         </div>
@@ -1333,6 +1353,7 @@
   <script>
     const API_ENDPOINT = "/api/rpc";
     const SESSION_KEY = "laundrytanyoe_session_v1";
+    const PG_INT_MAX = 2147483647;
 
     let session = null;
     let clientData = null;
@@ -1342,6 +1363,7 @@
     let isDemoMode = false;
     let landingCmsCache = {};
     let landingPlansCache = [];
+    let editingSvcIdx = null;
 
     let payStatus = "LUNAS";
     let lines = [];
@@ -1357,6 +1379,34 @@
         name: String(p.name ?? p.plan_name ?? "Paket").trim(),
         price: Math.max(0, Number(p.price ?? p.price_rp ?? 0)),
         days: Math.max(1, Number(p.days ?? p.duration_days ?? 30))
+      };
+    }
+
+    function normalizeService(s) {
+      const price = Math.max(0, Number(s.price ?? s.price_rp ?? 0));
+      const rawDays = s.days ?? s.duration_days;
+      const parsedDays = Number(rawDays);
+      const days = (rawDays === undefined || rawDays === null || rawDays === "" || Number.isNaN(parsedDays))
+        ? 2
+        : Math.max(0, parsedDays);
+
+      let safeId = s.id ?? null;
+      if (typeof safeId === "number" && (safeId > PG_INT_MAX || safeId < 0 || !Number.isInteger(safeId))) {
+        safeId = null;
+      } else if (typeof safeId === "string" && /^\d+$/.test(safeId) && Number(safeId) > PG_INT_MAX) {
+        safeId = null;
+      } else if (typeof safeId === "string" && /^\d+$/.test(safeId)) {
+        safeId = Number(safeId);
+      }
+
+      return {
+        id: safeId,
+        name: String(s.name ?? s.service_name ?? "").trim(),
+        unit: String(s.unit ?? "kg").trim(),
+        price,
+        price_rp: price,
+        days,
+        duration_days: days
       };
     }
 
@@ -1661,6 +1711,7 @@
 
     function startDemoMode() {
       isDemoMode = true;
+      editingSvcIdx = null;
       session = { role: "CLIENT", tenant_id: "DEMO", laundry_name: "Demo Laundry Sejahtera" };
       const nowIso = new Date().toISOString().slice(0, 16);
       const estIso = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 16);
@@ -1677,10 +1728,10 @@
           missedCustomerMessage: "Halo Kak, sudah lama tidak mampir ke Demo Laundry. Ada promo diskon 10% minggu ini!"
         },
         services: [
-          { id: 1, name: "Cuci Komplit Setrika", unit: "kg", price: 7000, days: 2 },
-          { id: 2, name: "Cuci Express 1 Hari", unit: "kg", price: 12000, days: 1 },
-          { id: 3, name: "Bedcover Besar", unit: "pcs", price: 25000, days: 3 },
-          { id: 4, name: "Cuci Sepatu", unit: "pasang", price: 30000, days: 3 }
+          normalizeService({ id: 1, name: "Cuci Komplit Setrika", unit: "kg", price: 7000, days: 2 }),
+          normalizeService({ id: 2, name: "Cuci Express 1 Hari", unit: "kg", price: 12000, days: 1 }),
+          normalizeService({ id: 3, name: "Bedcover Besar", unit: "pcs", price: 25000, days: 3 }),
+          normalizeService({ id: 4, name: "Cuci Sepatu", unit: "pasang", price: 30000, days: 3 })
         ],
         customers: [
           { id: 1, name: "Cut Putri", phone: "081260001111", lastDrop: nowIso },
@@ -1749,6 +1800,7 @@
 
     function exitDemoMode() {
       isDemoMode = false;
+      editingSvcIdx = null;
       session = null;
       clientData = null;
       document.getElementById("demoModeBanner").classList.add("hidden");
@@ -1803,6 +1855,7 @@
 
     function logoutAll() {
       if (isDemoMode) return exitDemoMode();
+      editingSvcIdx = null;
       localStorage.removeItem(SESSION_KEY);
       session = null;
       clientData = null;
@@ -1818,6 +1871,7 @@
 
     async function enterClientPortal() {
       isDemoMode = false;
+      editingSvcIdx = null;
       document.getElementById("demoModeBanner").classList.add("hidden");
       document.getElementById("btnClientReload").classList.remove("hidden");
       await reloadClientBundle();
@@ -1872,11 +1926,12 @@
 
     function hydrateClientUi() {
       if (!clientData) return;
+      clientData.services = Array.isArray(clientData.services) ? clientData.services.map(normalizeService) : [];
       document.getElementById("hdrLaundryName").textContent = clientData.tenant.laundryName;
       document.getElementById("parfumSelect").innerHTML =
         (clientData.tenant.parfums || []).map(p => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join("");
       document.getElementById("servicePicker").innerHTML =
-        (clientData.services || []).map(s => '<option value="' + s.id + '">' + esc(s.name) + ' (' + rp(s.price) + '/' + esc(s.unit) + ')</option>').join("");
+        (clientData.services || []).map(s => '<option value="' + esc(s.id ?? s.name) + '">' + esc(s.name) + ' (' + rp(s.price) + '/' + esc(s.unit) + ')</option>').join("");
       renderLines();
       renderCalc();
     }
@@ -1954,8 +2009,8 @@
 
     function addLine() {
       if (!clientData) return;
-      const svcId = Number(document.getElementById("servicePicker").value);
-      const svc = (clientData.services || []).find(s => s.id === svcId);
+      const pickerVal = document.getElementById("servicePicker").value;
+      const svc = (clientData.services || []).find(s => String(s.id ?? s.name) === String(pickerVal));
       if (!svc) return;
       lines.push({
         uid: "l-" + Math.random().toString(36).slice(2, 7),
@@ -2461,41 +2516,165 @@
     }
 
     function renderSvcEditor() {
-      document.getElementById("svcEditor").innerHTML = (clientData.services || []).map((s, idx) =>
-        '<div class="line-card">' +
-          '<div><strong>' + esc(s.name) + '</strong> <span class="muted">(' + esc(s.unit) + ', ' + s.days + 'h)</span></div>' +
-          '<div class="row">' +
-            '<input type="number" step="500" min="0" value="' + s.price + '" style="width:95px; padding:6px;" onchange="clientData.services[' + idx + '].price = Math.max(0, Number(this.value || 0))" />' +
-            '<button type="button" class="danger sm" onclick="clientData.services.splice(' + idx + ', 1); renderSvcEditor()">Hapus</button>' +
-          '</div>' +
-        '</div>'
-      ).join("");
+      if (!clientData) return;
+      clientData.services = Array.isArray(clientData.services) ? clientData.services.map(normalizeService) : [];
+      const list = clientData.services;
+      const box = document.getElementById("svcEditor");
+      if (!list.length) {
+        box.innerHTML = '<p class="muted">Belum ada jenis cucian. Tambahkan jenis cucian baru di atas lalu klik <strong>Simpan Tarif</strong>.</p>';
+        return;
+      }
+
+      box.innerHTML = list.map((s, idx) => {
+        const unitVal = esc(s.unit || "kg");
+        const priceVal = Number(s.price ?? s.price_rp ?? 0);
+        const daysVal = Number(s.days ?? s.duration_days ?? 2);
+
+        if (editingSvcIdx === idx) {
+          return (
+            '<div class="line-card" style="background:#eef2ff; border-color:#a5b4fc;">' +
+              '<div class="row" style="width:100%; align-items:flex-end;">' +
+                '<div class="field grow" style="margin-bottom:0;">' +
+                  '<label>Jenis Cucian</label>' +
+                  '<input id="editSvcName_' + idx + '" type="text" value="' + esc(s.name) + '" />' +
+                '</div>' +
+                '<div class="field" style="min-width:100px; margin-bottom:0;">' +
+                  '<label>Satuan</label>' +
+                  '<select id="editSvcUnit_' + idx + '">' +
+                    '<option value="kg" ' + (unitVal === "kg" ? "selected" : "") + '>kg</option>' +
+                    '<option value="pcs" ' + (unitVal === "pcs" ? "selected" : "") + '>pcs</option>' +
+                    '<option value="pasang" ' + (unitVal === "pasang" ? "selected" : "") + '>pasang</option>' +
+                  '</select>' +
+                '</div>' +
+                '<div class="field" style="min-width:110px; margin-bottom:0;">' +
+                  '<label>Harga</label>' +
+                  '<input id="editSvcPrice_' + idx + '" type="number" min="0" step="500" value="' + priceVal + '" />' +
+                '</div>' +
+                '<div class="field" style="min-width:100px; margin-bottom:0;">' +
+                  '<label>Durasi Cuci</label>' +
+                  '<input id="editSvcDays_' + idx + '" type="number" min="0" max="14" value="' + daysVal + '" />' +
+                '</div>' +
+                '<div class="row" style="margin-bottom:0;">' +
+                  '<button type="button" class="primary sm" onclick="applyEditSvc(' + idx + ')">OK</button>' +
+                  '<button type="button" class="sm" onclick="cancelEditSvc()">Batal</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        return (
+          '<div class="line-card">' +
+            '<div>' +
+              '<strong>' + esc(s.name) + '</strong> ' +
+              '<span class="muted">(' + rp(priceVal) + ' / ' + unitVal + ', Durasi ' + daysVal + ' hari)</span>' +
+            '</div>' +
+            '<div class="row">' +
+              '<button type="button" class="sm" onclick="startEditSvc(' + idx + ')">Edit</button>' +
+              '<button type="button" class="danger sm" onclick="deleteSvcEditor(' + idx + ')">Hapus</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function startEditSvc(idx) {
+      editingSvcIdx = idx;
+      renderSvcEditor();
+    }
+
+    function cancelEditSvc() {
+      editingSvcIdx = null;
+      renderSvcEditor();
+    }
+
+    function applyEditSvc(idx) {
+      if (!clientData || !Array.isArray(clientData.services) || !clientData.services[idx]) return;
+      const name = document.getElementById("editSvcName_" + idx).value.trim();
+      const unit = document.getElementById("editSvcUnit_" + idx).value;
+      const price = Math.max(0, Number(document.getElementById("editSvcPrice_" + idx).value || 0));
+      const days = Math.max(0, Number(document.getElementById("editSvcDays_" + idx).value || 0));
+      if (!name) return alert("Jenis cucian wajib diisi.");
+
+      const prev = clientData.services[idx];
+      clientData.services[idx] = normalizeService({
+        ...prev,
+        name,
+        unit,
+        price,
+        price_rp: price,
+        days,
+        duration_days: days
+      });
+      editingSvcIdx = null;
+      renderSvcEditor();
+    }
+
+    function deleteSvcEditor(idx) {
+      if (!clientData || !Array.isArray(clientData.services)) return;
+      clientData.services.splice(idx, 1);
+      if (editingSvcIdx === idx) editingSvcIdx = null;
+      else if (editingSvcIdx !== null && editingSvcIdx > idx) editingSvcIdx -= 1;
+      renderSvcEditor();
     }
 
     function addSvcEditor() {
+      if (!clientData) return;
+      if (!Array.isArray(clientData.services)) clientData.services = [];
       const name = document.getElementById("addSvcName").value.trim();
       const unit = document.getElementById("addSvcUnit").value;
       const price = Math.max(0, Number(document.getElementById("addSvcPrice").value || 0));
       const days = Math.max(0, Number(document.getElementById("addSvcDays").value || 2));
-      if (!name) return alert("Nama layanan wajib diisi.");
-      clientData.services.push({ id: Date.now(), name, unit, price, days });
+      if (!name) return alert("Jenis cucian wajib diisi.");
+      clientData.services.push(normalizeService({ id: null, name, unit, price, days }));
       document.getElementById("addSvcName").value = "";
       document.getElementById("addSvcPrice").value = "";
+      document.getElementById("addSvcDays").value = "2";
       renderSvcEditor();
     }
 
     async function saveTariffs() {
+      const normalizedServices = (clientData && Array.isArray(clientData.services) ? clientData.services : []).map(s => {
+        const clean = normalizeService(s);
+        return {
+          ...(clean.id !== null ? { id: clean.id } : {}),
+          name: clean.name,
+          unit: clean.unit,
+          price: clean.price,
+          price_rp: clean.price,
+          days: clean.days,
+          duration_days: clean.days
+        };
+      });
+
       if (isDemoMode) {
+        clientData.services = normalizedServices.map(normalizeService);
         hydrateClientUi();
         return alert("Tarif simulasi diperbarui (Mode Demo).");
       }
-      const res = await callRpc("tenant_save_services", {
-        p_tenant_id: session.tenant_id,
-        p_services: clientData.services
-      });
-      if (!res.ok) return alert(res.message || "Gagal menyimpan tarif.");
-      await reloadClientBundle();
-      alert("Tarif tersimpan.");
+
+      const btn = document.getElementById("btnSaveTariffs");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Menyimpan...";
+      }
+
+      try {
+        const res = await callRpc("tenant_save_services", {
+          p_tenant_id: session.tenant_id,
+          p_services: normalizedServices
+        });
+        if (!res || !res.ok) return alert((res && res.message) || "Gagal menyimpan tarif.");
+        editingSvcIdx = null;
+        await reloadClientBundle();
+        renderSvcEditor();
+        alert("Tarif tersimpan.");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Simpan Tarif";
+        }
+      }
     }
 
     function renderSubscribeTab() {
