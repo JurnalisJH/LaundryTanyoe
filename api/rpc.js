@@ -27,23 +27,32 @@ export default async function handler(req, res) {
   }
 
   const { action, payload = {} } = bodyObj || {};
-  const safePayload = payload && typeof payload === "object" && !Array.isArray(payload) ? { ...payload } : {};
+  const rawPayload = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
 
-  // Pastikan nama pelanggan & no. HP tetap konsisten di payload order
+  let rpcPayload = { ...rawPayload };
+  let fallbackCustomerName = "";
+  let fallbackCustomerPhone = "";
+
   if (action === "tenant_create_order") {
-    const custName = String(
-      safePayload.p_customer_name ?? safePayload.customer_name ?? safePayload.name ?? ""
+    fallbackCustomerName = String(
+      rawPayload.p_customer_name ?? rawPayload.customer_name ?? rawPayload.name ?? ""
     ).trim();
-    const custPhone = String(
-      safePayload.p_customer_phone ?? safePayload.p_phone ?? safePayload.p_wa ?? safePayload.customer_phone ?? safePayload.phone ?? ""
+    fallbackCustomerPhone = String(
+      rawPayload.p_customer_phone ?? rawPayload.p_phone ?? rawPayload.p_wa ?? rawPayload.customer_phone ?? rawPayload.phone ?? ""
     ).trim();
 
-    if (custName) safePayload.p_customer_name = custName;
-    if (custPhone) {
-      safePayload.p_customer_phone = custPhone;
-      if (!safePayload.p_phone) safePayload.p_phone = custPhone;
-      if (!safePayload.p_wa) safePayload.p_wa = custPhone;
-    }
+    // Kirim hanya argumen standar agar signature fungsi SQL di Supabase cocok persis
+    rpcPayload = {
+      p_tenant_id: rawPayload.p_tenant_id,
+      p_customer_name: fallbackCustomerName,
+      p_customer_phone: fallbackCustomerPhone,
+      p_parfum_name: rawPayload.p_parfum_name ?? "",
+      p_photo_url: rawPayload.p_photo_url ?? "",
+      p_notes: rawPayload.p_notes ?? "",
+      p_pay_status: rawPayload.p_pay_status ?? "LUNAS",
+      p_paid_rp: Number(rawPayload.p_paid_rp ?? 0) || 0,
+      p_items: Array.isArray(rawPayload.p_items) ? rawPayload.p_items : []
+    };
   }
 
   const rpcMap = {
@@ -77,7 +86,7 @@ export default async function handler(req, res) {
         apikey: serviceKey,
         Authorization: `Bearer ${serviceKey}`
       },
-      body: JSON.stringify(safePayload),
+      body: JSON.stringify(rpcPayload),
       signal: AbortSignal.timeout(15000)
     });
 
@@ -100,13 +109,11 @@ export default async function handler(req, res) {
     if (result && typeof result === "object" && !Array.isArray(result)) {
       const mergedResult = { ...result };
       if (action === "tenant_create_order") {
-        const custName = String(safePayload.p_customer_name || "").trim();
-        const custPhone = String(safePayload.p_customer_phone || "").trim();
-        if (!mergedResult.customer_name && !mergedResult.customerName && custName) {
-          mergedResult.customer_name = custName;
+        if (!mergedResult.customer_name && !mergedResult.customerName && fallbackCustomerName) {
+          mergedResult.customer_name = fallbackCustomerName;
         }
-        if (!mergedResult.customer_phone && !mergedResult.customerPhone && !mergedResult.phone && custPhone) {
-          mergedResult.customer_phone = custPhone;
+        if (!mergedResult.customer_phone && !mergedResult.customerPhone && !mergedResult.phone && fallbackCustomerPhone) {
+          mergedResult.customer_phone = fallbackCustomerPhone;
         }
       }
       return res.status(200).json(mergedResult);
