@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Laundry Tanyoe — Aplikasi Laundry yang Mudah, Detail dan Ringkas</title>
+  <link id="browserFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230f766e'/%3E%3Cpath d='M8.5 4.5L12 7L15.5 4.5L19.5 6.8L17.6 11.5L15.8 10.6V19.5H8.2V10.6L6.4 11.5L4.5 6.8L8.5 4.5Z' fill='%23ffffff'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #f3f6f9;
@@ -101,7 +102,6 @@
       margin-bottom: 12px;
     }
 
-    /* Judul utama dibuat memanjang 1 baris di desktop */
     .lp-hero h1 {
       margin: 0 0 12px;
       font-size: clamp(1.22rem, 2.35vw, 1.92rem);
@@ -132,21 +132,18 @@
       font-size: 0.92rem;
     }
 
-    .lp-btn-wa {
+    .lp-btn-reg {
       background: #ffffff;
       border: 1px solid #ffffff;
       color: #0f766e;
       padding: 12px 18px;
       border-radius: 10px;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 0.92rem;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
     }
 
     .lp-section {
-      padding: 30px 16px;
+      padding: 28px 16px;
     }
 
     .lp-section h2 {
@@ -215,7 +212,15 @@
       font-size: 1.4rem;
       font-weight: 800;
       color: var(--brand);
-      margin: 8px 0;
+      margin: 8px 0 4px;
+    }
+
+    .lp-reg-card {
+      background: #fff;
+      border: 1.5px solid #99f6e4;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 6px 20px rgba(15, 118, 110, 0.06);
     }
 
     .lp-footer {
@@ -752,7 +757,7 @@
         <p id="lpHeroDesc">Aplikasi kasir dan manajemen laundry multi-outlet dengan nota WhatsApp otomatis, pantauan omzet real-time, dan pengingat pelanggan setia.</p>
         <div class="lp-cta-row">
           <button type="button" class="lp-btn-demo" onclick="startDemoMode()">Coba Demo Langsung (Gratis)</button>
-          <a id="lpWaCta" class="lp-btn-wa" href="https://wa.me/628116885928?text=Halo%20IDEA%2C%20saya%20tertarik%20berlangganan%20Laundry%20Tanyoe" target="_blank" rel="noopener">Daftar Outlet via WhatsApp</a>
+          <button type="button" class="lp-btn-reg" onclick="scrollToRegistration()">Daftar Outlet Baru</button>
         </div>
       </div>
     </section>
@@ -770,6 +775,44 @@
         <h2>Paket & Harga Langganan</h2>
         <p id="lpPlansSub" class="muted">Setiap outlet mendapatkan alamat portal khusus (contoh: www.laundrytanyoe.tech/001-namalaundry).</p>
         <div id="lpPlansGrid" class="lp-plans-grid"></div>
+      </div>
+    </section>
+
+    <section id="lpRegistrationSection" class="lp-section" style="padding-top:8px;">
+      <div class="lp-container">
+        <div class="lp-reg-card">
+          <h2 style="margin-bottom:4px; color:var(--brand);">Formulir Pendaftaran Outlet Baru</h2>
+          <p class="muted" style="margin-top:0; margin-bottom:14px;">Isi data outlet dan pilih paket langganan. Setelah konfirmasi, data masuk ke rekap Super Admin dan WhatsApp admin IDEA otomatis terbuka.</p>
+          <div class="grid-2">
+            <div>
+              <div class="field">
+                <label for="regOwnerName">Nama Pemilik</label>
+                <input id="regOwnerName" type="text" placeholder="Nama lengkap pemilik" />
+              </div>
+              <div class="field">
+                <label for="regPhone">Nomor HP / WhatsApp</label>
+                <input id="regPhone" type="tel" placeholder="0812xxxxxxxx" />
+              </div>
+              <div class="field">
+                <label for="regLaundryName">Nama Laundry</label>
+                <input id="regLaundryName" type="text" placeholder="Contoh: Tanyoe Laundry Lam Ara" />
+              </div>
+            </div>
+            <div>
+              <div class="field">
+                <label for="regAddress">Alamat Outlet</label>
+                <textarea id="regAddress" rows="2" placeholder="Jalan, kelurahan/kecamatan, kota"></textarea>
+              </div>
+              <div class="field">
+                <label for="regPlanSelect">Pilihan Paket Langganan</label>
+                <select id="regPlanSelect"></select>
+              </div>
+            </div>
+          </div>
+          <div class="row" style="margin-top:6px;">
+            <button type="button" id="btnConfirmReg" class="primary" onclick="submitOutletRegistration()">Konfirmasi & Kirim ke WA</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -798,7 +841,7 @@
           </svg>
         </div>
         <h1 id="loginTitle">Laundry Tanyoe</h1>
-        <p id="loginSubtitle">Aplikasi Laundry yang Mudah, Detail dan Ringkas</p>
+        <p id="loginSubtitle">Silahkan masukkan username dan password anda</p>
         <div id="loginSlugBadge" class="slug-pill hidden"></div>
       </div>
 
@@ -821,9 +864,9 @@
       </div>
     </div>
 
-    <div class="login-footer-note">
-      For more info, WhatsApp to IDEA
-      <a href="https://wa.me/628116885928?text=Halo%20IDEA%2C%20saya%20ingin%20info%20Laundry%20Tanyoe" target="_blank" rel="noopener">08116885928</a>
+    <div id="loginFooterNote" class="login-footer-note">
+      <span id="loginInfoLabel">For more info, WhatsApp to IDEA</span>
+      <a id="loginWaLink" href="https://wa.me/628116885928?text=Halo%20IDEA%2C%20saya%20ingin%20info%20Laundry%20Tanyoe" target="_blank" rel="noopener">08116885928</a>
     </div>
   </section>
 
@@ -832,7 +875,7 @@
     <div id="demoModeBanner" class="demo-banner hidden">
       <span>MODE DEMO INTERAKTIF — Data contoh ini hanya simulasi untuk calon pelanggan.</span>
       <div class="row">
-        <a href="https://wa.me/628116885928?text=Halo%20IDEA%2C%20saya%20sudah%20coba%20demo%20Laundry%20Tanyoe%20dan%20ingin%20daftar" target="_blank" rel="noopener" style="color:#92400e; text-decoration:underline;">Daftar Sekarang</a>
+        <button type="button" class="xs" onclick="exitAndRegister()">Daftar Outlet</button>
         <button type="button" class="xs" onclick="exitDemoMode()">Keluar Demo</button>
       </div>
     </div>
@@ -1033,7 +1076,7 @@
               </div>
 
               <div class="summary-box" style="margin-bottom:0;">
-                <h3>Perpanjang / Upgrade Langganan</h3>
+                <h3>Perpanjang / Tambah Paket Langganan</h3>
                 <div class="field">
                   <label for="reqSubPlan">Pilih Paket</label>
                   <select id="reqSubPlan"></select>
@@ -1091,16 +1134,16 @@
       <div class="kpis" id="saKpis"></div>
 
       <div class="subtabs sa">
-        <button type="button" id="saTabClients" class="active" onclick="showSaTab('clients')">1. Client & Link Outlet</button>
+        <button type="button" id="saTabClients" class="active" onclick="showSaTab('clients')">1. Client & Rekap Langganan</button>
         <button type="button" id="saTabPlans" onclick="showSaTab('plans')">2. Paket & Harga</button>
-        <button type="button" id="saTabCms" onclick="showSaTab('cms')">3. CMS Landing Page</button>
+        <button type="button" id="saTabCms" onclick="showSaTab('cms')">3. CMS Landing & Login</button>
         <button type="button" id="saTabBroadcast" onclick="showSaTab('broadcast')">4. Broadcast & Masukan</button>
         <button type="button" id="saTabAuth" onclick="showSaTab('auth')">5. Auth User</button>
       </div>
 
       <section id="saViewClients">
         <div class="card">
-          <h2>Request Langganan Masuk (Perlu Approve)</h2>
+          <h2>Rekap Langganan Masuk (Pasang Baru & Tambah Paket / Perpanjangan)</h2>
           <div id="saSubRequestsList"></div>
         </div>
 
@@ -1168,7 +1211,7 @@
 
       <section id="saViewCms" class="hidden">
         <div class="card">
-          <h2>Pengaturan CMS Landing Page, Sub-Judul & Footer</h2>
+          <h2>Pengaturan CMS Landing Page, Halaman Login & Footer</h2>
           <div class="grid-2">
             <div>
               <div class="field">
@@ -1190,6 +1233,14 @@
               <div class="field">
                 <label for="cmsPlansSub">Sub-Judul Bagian Paket & Harga</label>
                 <input id="cmsPlansSub" type="text" />
+              </div>
+              <div class="field">
+                <label for="cmsLoginInfoText">Catatan Bawah Halaman Login</label>
+                <input id="cmsLoginInfoText" type="text" placeholder="For more info, WhatsApp to IDEA" />
+              </div>
+              <div class="field">
+                <label for="cmsLoginWaNumber">Nomor WA di Halaman Login (format 628...)</label>
+                <input id="cmsLoginWaNumber" type="text" placeholder="628116885928" />
               </div>
             </div>
             <div>
@@ -1220,7 +1271,7 @@
               </div>
             </div>
           </div>
-          <button type="button" id="btnSaveCms" class="sa-btn" onclick="saSaveCms()">Simpan CMS Landing Page</button>
+          <button type="button" id="btnSaveCms" class="sa-btn" onclick="saSaveCms()">Simpan CMS Landing & Login</button>
         </div>
       </section>
 
@@ -1288,6 +1339,8 @@
     let activeRouteSlug = "";
     let slugTenantInfo = null;
     let isDemoMode = false;
+    let landingCmsCache = {};
+    let landingPlansCache = [];
 
     let payStatus = "LUNAS";
     let lines = [];
@@ -1348,6 +1401,18 @@
     function buildTenantPortalUrl(slug) {
       const s = String(slug || "").trim();
       return window.location.origin + (s ? "/" + encodeURIComponent(s) : "");
+    }
+
+    function applyLoginCmsToView(cms = {}) {
+      const infoText = cms.login_info_text || "For more info, WhatsApp to IDEA";
+      const waNum = String(cms.login_wa_number || cms.wa_contact || "628116885928").replace(/\D/g, "") || "628116885928";
+      const lbl = document.getElementById("loginInfoLabel");
+      const lnk = document.getElementById("loginWaLink");
+      if (lbl) lbl.textContent = infoText + " ";
+      if (lnk) {
+        lnk.href = "https://wa.me/" + waNum + "?text=" + encodeURIComponent("Halo IDEA, saya ingin info Laundry Tanyoe");
+        lnk.textContent = waNum;
+      }
     }
 
     function updateClock() {
@@ -1428,6 +1493,9 @@
       const res = await callRpc("public_landing", {});
       const cms = (res && res.cms) || {};
       const plans = Array.isArray(res && res.plans) ? res.plans.map(normalizePlan) : [];
+      landingCmsCache = cms;
+      landingPlansCache = plans;
+      applyLoginCmsToView(cms);
 
       if (cms.hero_title) document.getElementById("lpHeroTitle").textContent = cms.hero_title;
       if (cms.hero_desc) document.getElementById("lpHeroDesc").textContent = cms.hero_desc;
@@ -1438,7 +1506,6 @@
       if (cms.footer_wa_label) document.getElementById("lpFooterWaLabel").textContent = cms.footer_wa_label + " ";
 
       const wa = String(cms.wa_contact || "628116885928").replace(/\D/g, "") || "628116885928";
-      document.getElementById("lpWaCta").href = "https://wa.me/" + wa + "?text=" + encodeURIComponent("Halo IDEA, saya ingin mendaftarkan outlet di Laundry Tanyoe");
       document.getElementById("lpFooterWa").href = "https://wa.me/" + wa;
       document.getElementById("lpFooterWa").textContent = wa;
 
@@ -1460,10 +1527,73 @@
               '<div class="lp-plan-price">' + (p.price === 0 ? "Gratis" : rp(p.price)) + '</div>' +
               '<div class="muted">Masa aktif ' + p.days + ' hari • Full fitur kasir & owner</div>' +
             '</div>' +
-            '<a class="lp-btn-wa" style="margin-top:14px; justify-content:center; background:var(--brand); color:#fff; border-color:var(--brand);" href="https://wa.me/' + wa + '?text=' + encodeURIComponent("Halo IDEA, saya ingin berlangganan Laundry Tanyoe paket: " + p.name) + '" target="_blank" rel="noopener">Pilih Paket Ini</a>' +
           '</div>'
         ).join("")
         : '<p class="muted">Hubungi IDEA untuk informasi paket langganan terbaru.</p>';
+
+      const regSel = document.getElementById("regPlanSelect");
+      if (regSel) {
+        regSel.innerHTML = plans.length
+          ? plans.map(p => '<option value="' + esc(p.id) + '" data-name="' + esc(p.name) + '" data-price="' + p.price + '">' + esc(p.name) + ' (' + (p.price === 0 ? "Gratis" : rp(p.price)) + ' / ' + p.days + ' hari)</option>').join("")
+          : '<option value="" data-name="Paket Standard" data-price="0">Paket Standard</option>';
+      }
+    }
+
+    function scrollToRegistration() {
+      const sec = document.getElementById("lpRegistrationSection");
+      if (sec) sec.scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function submitOutletRegistration() {
+      const ownerName = document.getElementById("regOwnerName").value.trim();
+      const phone = document.getElementById("regPhone").value.trim();
+      const laundryName = document.getElementById("regLaundryName").value.trim();
+      const address = document.getElementById("regAddress").value.trim();
+      const sel = document.getElementById("regPlanSelect");
+      const planId = sel.value;
+      const opt = sel.options[sel.selectedIndex];
+      const planName = opt ? (opt.dataset.name || opt.textContent) : "Paket";
+      const planPrice = opt ? Number(opt.dataset.price || 0) : 0;
+
+      if (!ownerName || !phone || !laundryName || !address) {
+        return alert("Nama pemilik, nomor HP, nama laundry, dan alamat wajib diisi.");
+      }
+
+      const btn = document.getElementById("btnConfirmReg");
+      btn.disabled = true;
+      btn.textContent = "Memproses...";
+
+      try {
+        await callRpc("register_outlet", {
+          p_payload: {
+            owner_name: ownerName,
+            phone,
+            laundry_name: laundryName,
+            address,
+            plan_id: planId,
+            plan_name: planName,
+            amount_rp: planPrice
+          }
+        });
+      } catch (e) {
+        // Tetap lanjutkan pembukaan WA agar alur konfirmasi tidak terputus
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Konfirmasi & Kirim ke WA";
+      }
+
+      const waNum = String(landingCmsCache.wa_contact || "628116885928").replace(/\D/g, "") || "628116885928";
+      const msg = [
+        "Halo IDEA, saya ingin mendaftarkan outlet baru di Laundry Tanyoe:",
+        "• Nama Pemilik: " + ownerName,
+        "• No. HP: " + phone,
+        "• Nama Laundry: " + laundryName,
+        "• Alamat: " + address,
+        "• Pilihan Paket: " + planName + " (" + (planPrice === 0 ? "Gratis" : rp(planPrice)) + ")"
+      ].join("\n");
+
+      window.open("https://wa.me/" + waNum + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+      alert("Data pendaftaran dicatat. Silakan lanjutkan konfirmasi di WhatsApp.");
     }
 
     function goHomeLanding() {
@@ -1480,6 +1610,8 @@
       document.getElementById("clientShell").classList.add("hidden");
       document.getElementById("saShell").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
+
+      applyLoginCmsToView(landingCmsCache);
 
       const badge = document.getElementById("loginSlugBadge");
       const errBox = document.getElementById("loginSlugError");
@@ -1500,12 +1632,12 @@
 
       if (tenantInfo) {
         document.getElementById("loginTitle").textContent = tenantInfo.laundry_name;
-        document.getElementById("loginSubtitle").textContent = "Portal Kasir & Owner Outlet";
+        document.getElementById("loginSubtitle").textContent = "Silahkan masukkan username dan password anda";
         badge.textContent = "Portal: /" + tenantInfo.portal_slug;
         badge.classList.remove("hidden");
       } else {
         document.getElementById("loginTitle").textContent = "Laundry Tanyoe";
-        document.getElementById("loginSubtitle").textContent = "Masuk ke Portal Client atau Super Admin";
+        document.getElementById("loginSubtitle").textContent = "Silahkan masukkan username dan password anda";
         badge.classList.add("hidden");
       }
     }
@@ -1574,7 +1706,7 @@
           expiresAt: "2027-12-31",
           status: "AKTIF",
           subBankInfo: "BSI 7788990011 a.n. CV Inovasi Digital Edukasi Aceh",
-          plans: [
+          plans: landingPlansCache.length ? landingPlansCache : [
             { id: 1, code: "FREEMIUM_30D", name: "Freemium 1 Bulan", price: 0, days: 30 },
             { id: 2, code: "MONTHLY", name: "Paket Bulanan", price: 37000, days: 30 },
             { id: 3, code: "YEARLY", name: "Paket Tahunan", price: 300000, days: 365 }
@@ -1605,6 +1737,11 @@
       document.getElementById("demoModeBanner").classList.add("hidden");
       document.getElementById("btnClientReload").classList.remove("hidden");
       goHomeLanding();
+    }
+
+    async function exitAndRegister() {
+      exitDemoMode();
+      setTimeout(scrollToRegistration, 80);
     }
 
     async function handleLogin() {
@@ -2403,7 +2540,7 @@
     }
 
     async function submitSubRequest() {
-      if (isDemoMode) return alert("Untuk berlangganan resmi, silakan hubungi WhatsApp IDEA 08116885928.");
+      if (isDemoMode) return alert("Untuk berlangganan resmi, silakan keluar dari mode demo dan isi formulir pendaftaran outlet.");
       const planId = document.getElementById("reqSubPlan").value;
       if (!planId) return alert("Pilih paket langganan terlebih dahulu.");
       const notes = document.getElementById("reqSubNotes").value.trim();
@@ -2448,7 +2585,7 @@
 
       document.getElementById("saKpis").innerHTML =
         '<div class="kpi"><small>Total Client</small><strong>' + tenants.length + '</strong></div>' +
-        '<div class="kpi"><small>Request Langganan</small><strong>' + pendingReq + ' Pending</strong></div>' +
+        '<div class="kpi"><small>Rekap Langganan</small><strong>' + pendingReq + ' Pending</strong></div>' +
         '<div class="kpi"><small>Total Transaksi</small><strong>' + totalOrders + '</strong></div>' +
         '<div class="kpi"><small>Akumulasi Omzet</small><strong>' + rp(totalOmzet) + '</strong></div>';
     }
@@ -2478,20 +2615,31 @@
     function renderSaClients() {
       const reqs = (saData.subRequests || []).filter(r => r.status === "PENDING");
       document.getElementById("saSubRequestsList").innerHTML = reqs.length
-        ? reqs.map(r =>
-          '<div class="rekap-card">' +
-            '<div class="row" style="justify-content:space-between;">' +
-              '<div><strong>' + esc(r.laundryName) + '</strong> • ' + esc(r.planName) + ' (' + rp(r.amount) + ')</div>' +
-              '<div class="row">' +
-                '<button type="button" class="primary sm" onclick="saApproveReq(\'' + r.id + '\', true)">Approve</button>' +
-                '<button type="button" class="danger sm" onclick="saApproveReq(\'' + r.id + '\', false)">Tolak</button>' +
+        ? reqs.map(r => {
+          const isNew = r.requestType === "NEW_OUTLET" || r.request_type === "NEW_OUTLET" || !r.tenantId;
+          const titleLabel = isNew
+            ? "[PASANG BARU] " + (r.laundryName || r.laundry_name || "Outlet Baru") + " — Pemilik: " + (r.ownerName || r.owner_name || "-")
+            : "[TAMBAH PAKET / PERPANJANG] " + (r.laundryName || r.laundry_name || "Outlet");
+
+          return (
+            '<div class="rekap-card">' +
+              '<div class="row" style="justify-content:space-between;">' +
+                '<div>' +
+                  '<strong>' + esc(titleLabel) + '</strong><br/>' +
+                  '<span class="muted">Paket: ' + esc(r.planName) + ' (' + rp(r.amount) + ')' + ((r.phone) ? ' • HP: ' + esc(r.phone) : '') + '</span>' +
+                '</div>' +
+                '<div class="row">' +
+                  '<button type="button" class="primary sm" onclick="saApproveReq(\'' + r.id + '\', true)">Approve</button>' +
+                  '<button type="button" class="danger sm" onclick="saApproveReq(\'' + r.id + '\', false)">Tolak</button>' +
+                '</div>' +
               '</div>' +
-            '</div>' +
-            (r.notes ? '<div class="muted">Catatan: ' + esc(r.notes) + '</div>' : "") +
-            (r.proofImage ? '<img src="' + r.proofImage + '" class="photo-preview" style="display:block;" alt="Bukti bayar" />' : "") +
-          '</div>'
-        ).join("")
-        : '<p class="muted">Tidak ada request langganan pending.</p>';
+              (r.address ? '<div class="muted">Alamat: ' + esc(r.address) + '</div>' : "") +
+              (r.notes ? '<div class="muted">Catatan: ' + esc(r.notes) + '</div>' : "") +
+              (r.proofImage ? '<img src="' + r.proofImage + '" class="photo-preview" style="display:block;" alt="Bukti bayar" />' : "") +
+            '</div>'
+          );
+        }).join("")
+        : '<p class="muted">Tidak ada pengajuan pasang baru maupun tambah paket yang pending.</p>';
 
       const plans = saData.plans || [];
       document.getElementById("saClientsBody").innerHTML = (saData.tenants || []).map((t, idx) => {
@@ -2675,11 +2823,14 @@
     async function loadSaCmsForm() {
       const res = await callRpc("public_landing", {});
       const cms = (res && res.cms) || (saData && saData.cms) || {};
+      landingCmsCache = cms;
       document.getElementById("cmsHeroTitle").value = cms.hero_title || "Kelola Laundry Lebih Rapi, Cepat & Anti Selisih";
       document.getElementById("cmsHeroDesc").value = cms.hero_desc || "";
       document.getElementById("cmsFeaturesSub").value = cms.features_sub || "Dirancang khusus untuk operasional harian kasir dan pemantauan pemilik usaha.";
       document.getElementById("cmsFeatures").value = cms.features_text || "Drop-Off Cepat & Nota WA Otomatis|Pantauan Status Cucian & Sisa Pembayaran|Analitik Omzet, Top Customer & Missed Customer|Link Portal Khusus Tiap Outlet Laundry";
       document.getElementById("cmsPlansSub").value = cms.plans_sub || "Setiap outlet mendapatkan alamat portal khusus (contoh: www.laundrytanyoe.tech/001-namalaundry).";
+      document.getElementById("cmsLoginInfoText").value = cms.login_info_text || "For more info, WhatsApp to IDEA";
+      document.getElementById("cmsLoginWaNumber").value = cms.login_wa_number || cms.wa_contact || "628116885928";
       document.getElementById("cmsFooterBrand").value = cms.footer_brand || "Laundry Tanyoe — Dikembangkan oleh CV Inovasi Digital Edukasi Aceh (IDEA)";
       document.getElementById("cmsFooterAddress").value = cms.footer_address || "Hius Square, Jl. Masjid Al Qurban Mibo, Banda Aceh";
       document.getElementById("cmsFooterWaLabel").value = cms.footer_wa_label || "WhatsApp Layanan & Pemesanan:";
@@ -2700,29 +2851,34 @@
       btn.disabled = true;
       btn.textContent = "Menyimpan...";
       try {
+        const payload = {
+          hero_title: document.getElementById("cmsHeroTitle").value.trim(),
+          hero_desc: document.getElementById("cmsHeroDesc").value.trim(),
+          features_sub: document.getElementById("cmsFeaturesSub").value.trim(),
+          features_text: document.getElementById("cmsFeatures").value.trim(),
+          plans_sub: document.getElementById("cmsPlansSub").value.trim(),
+          login_info_text: document.getElementById("cmsLoginInfoText").value.trim(),
+          login_wa_number: document.getElementById("cmsLoginWaNumber").value.trim(),
+          footer_brand: document.getElementById("cmsFooterBrand").value.trim(),
+          footer_address: document.getElementById("cmsFooterAddress").value.trim(),
+          footer_wa_label: document.getElementById("cmsFooterWaLabel").value.trim(),
+          wa_contact: document.getElementById("cmsWaContact").value.trim(),
+          sub_bank_info: document.getElementById("cmsSubBank").value.trim(),
+          sub_qris_image: cmsQrisTemp
+        };
         const res = await callRpc("sa_action", {
           p_op: "SAVE_CMS",
-          p_payload: {
-            hero_title: document.getElementById("cmsHeroTitle").value.trim(),
-            hero_desc: document.getElementById("cmsHeroDesc").value.trim(),
-            features_sub: document.getElementById("cmsFeaturesSub").value.trim(),
-            features_text: document.getElementById("cmsFeatures").value.trim(),
-            plans_sub: document.getElementById("cmsPlansSub").value.trim(),
-            footer_brand: document.getElementById("cmsFooterBrand").value.trim(),
-            footer_address: document.getElementById("cmsFooterAddress").value.trim(),
-            footer_wa_label: document.getElementById("cmsFooterWaLabel").value.trim(),
-            wa_contact: document.getElementById("cmsWaContact").value.trim(),
-            sub_bank_info: document.getElementById("cmsSubBank").value.trim(),
-            sub_qris_image: cmsQrisTemp
-          }
+          p_payload: payload
         });
         btn.disabled = false;
-        btn.textContent = "Simpan CMS Landing Page";
+        btn.textContent = "Simpan CMS Landing & Login";
         if (!res || !res.ok) return alert((res && res.message) || "Gagal menyimpan CMS.");
-        alert(res.message || "CMS Landing Page berhasil disimpan.");
+        landingCmsCache = { ...landingCmsCache, ...payload };
+        applyLoginCmsToView(landingCmsCache);
+        alert(res.message || "CMS Landing Page & Login berhasil disimpan.");
       } catch (err) {
         btn.disabled = false;
-        btn.textContent = "Simpan CMS Landing Page";
+        btn.textContent = "Simpan CMS Landing & Login";
         alert("Gagal menyimpan CMS: " + err.message);
       }
     }
