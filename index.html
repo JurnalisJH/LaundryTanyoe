@@ -989,7 +989,7 @@
                 </div>
               </div>
             </div>
-            <button type="button" class="indigo" onclick="saveSettings()">Simpan Pengaturan</button>
+            <button type="button" id="btnSaveSettings" class="indigo" onclick="saveSettings()">Simpan Pengaturan</button>
           </div>
         </div>
 
@@ -1439,14 +1439,21 @@
       const paidAmount = numOrZero(o.paidAmount ?? o.paid_rp ?? o.paid ?? fb.paidAmount ?? 0);
       const payStatusVal = String(o.payStatus ?? o.pay_status ?? fb.payStatus ?? "LUNAS").trim() || "LUNAS";
 
+      const rawCustomerName = String(
+        o.customerName ?? o.customer_name ?? o.name ?? fb.customerName ?? ""
+      ).trim();
+      const rawCustomerPhone = String(
+        o.customerPhone ?? o.customer_phone ?? o.phone ?? fb.customerPhone ?? ""
+      ).trim();
+
       return {
         id: o.id ?? o.order_id ?? fb.id ?? Date.now(),
         code: String(o.code ?? o.order_code ?? o.invoice_code ?? fb.code ?? "INV-BARU").trim(),
-        customerName: String(o.customerName ?? o.customer_name ?? fb.customerName ?? "-").trim(),
-        customerPhone: String(o.customerPhone ?? o.customer_phone ?? fb.customerPhone ?? "").trim(),
+        customerName: rawCustomerName || "-",
+        customerPhone: rawCustomerPhone,
         parfum: String(o.parfum ?? o.parfum_name ?? fb.parfum ?? "-").trim(),
         photo: o.photo ?? o.photo_url ?? fb.photo ?? "",
-        notes: String(o.notes ?? fb.notes ?? "").trim(),
+        notes: String(o.notes ?? o.note ?? fb.notes ?? "").trim(),
         status: String(o.status ?? fb.status ?? "REKAP").trim(),
         payStatus: payStatusVal,
         total,
@@ -2366,7 +2373,9 @@
 
       return [
         laundryName,
-        "No " + o.code + " - " + o.customerName,
+        "No: " + o.code,
+        "Pelanggan: " + (o.customerName || "-"),
+        "No. WA: " + (o.customerPhone || "-"),
         "Masuk: " + (o.dropAt || "").replace("T", " "),
         "Estimasi Selesai: " + (o.estDoneAt || "").replace("T", " "),
         "Parfum: " + (o.parfum || "-"),
@@ -2627,19 +2636,33 @@
     }
 
     async function saveSettings() {
-      if (isDemoMode) return alert("Pengaturan simulasi diperbarui (Mode Demo).");
       const parfums = document.getElementById("setParfums").value.split(",").map(x => x.trim()).filter(Boolean);
-      const res = await callRpc("tenant_save_settings", {
-        p_tenant_id: session.tenant_id,
-        p_laundry_name: document.getElementById("setLaundryName").value.trim(),
-        p_bank_info: document.getElementById("setBankInfo").value.trim(),
-        p_qris_image: clientData.tenant.qrisImage || "",
-        p_missed_msg: document.getElementById("setMissedMsg").value,
-        p_parfums: parfums
-      });
-      if (!res || !res.ok) return alert((res && res.message) || "Gagal menyimpan.");
-      await reloadClientBundle();
-      alert("Pengaturan tersimpan.");
+      if (isDemoMode) {
+        clientData.tenant.laundryName = document.getElementById("setLaundryName").value.trim() || clientData.tenant.laundryName;
+        clientData.tenant.bankInfo = document.getElementById("setBankInfo").value.trim();
+        clientData.tenant.parfums = parfums;
+        clientData.tenant.missedCustomerMessage = document.getElementById("setMissedMsg").value;
+        hydrateClientUi();
+        return alert("Pengaturan simulasi diperbarui (Mode Demo).");
+      }
+
+      const btn = document.getElementById("btnSaveSettings");
+      if (btn) { btn.disabled = true; btn.textContent = "Menyimpan..."; }
+      try {
+        const res = await callRpc("tenant_save_settings", {
+          p_tenant_id: session.tenant_id,
+          p_laundry_name: document.getElementById("setLaundryName").value.trim(),
+          p_bank_info: document.getElementById("setBankInfo").value.trim(),
+          p_qris_image: clientData.tenant.qrisImage || "",
+          p_missed_msg: document.getElementById("setMissedMsg").value,
+          p_parfums: parfums
+        });
+        if (!res || !res.ok) return alert((res && res.message) || "Gagal menyimpan.");
+        await reloadClientBundle();
+        alert("Pengaturan tersimpan.");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Simpan Pengaturan"; }
+      }
     }
 
     function renderSvcEditor() {
