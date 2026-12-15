@@ -1390,7 +1390,6 @@
       }
       if (typeof val === "string" && val.trim()) {
         const s = val.trim();
-        // Format YYYY-MM-DD (tanggal saja) -> pakai jam dari navbarSyncDate agar konsisten
         const dateOnlyMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
         if (dateOnlyMatch) {
           const base = navbarSyncDate instanceof Date && !isNaN(navbarSyncDate.getTime())
@@ -1406,7 +1405,6 @@
             0
           );
         }
-        // Format YYYY-MM-DD HH:mm:ss(.sss) atau ISO timestamp
         const normalized = s.replace(" ", "T");
         const parsed = new Date(normalized);
         if (!isNaN(parsed.getTime())) return parsed;
@@ -1462,6 +1460,25 @@
       if (n && n !== "-") return n;
       if (p) return p;
       return "-";
+    }
+
+    function extractParfumsArray(bundle, tenantObj) {
+      const candidates = [
+        tenantObj && tenantObj.parfums,
+        tenantObj && tenantObj.parfum_list,
+        tenantObj && tenantObj.parfum,
+        bundle && bundle.parfums,
+        bundle && bundle.parfum_list
+      ];
+      for (const c of candidates) {
+        if (Array.isArray(c)) {
+          return c.map(x => String(x || "").trim()).filter(Boolean);
+        }
+        if (typeof c === "string" && c.trim()) {
+          return c.split(",").map(x => x.trim()).filter(Boolean);
+        }
+      }
+      return [];
     }
 
     function normalizePlan(p) {
@@ -1527,11 +1544,37 @@
       const payStatusVal = String(o.payStatus ?? o.pay_status ?? fb.payStatus ?? "LUNAS").trim() || "LUNAS";
 
       const rawCustomerName = String(
-        o.customerName ?? o.customer_name ?? o.pelanggan_nama ?? o.nama_pelanggan ?? o.name ?? fb.customerName ?? ""
+        o.customerName ??
+        o.customer_name ??
+        o.pelanggan_nama ??
+        o.nama_pelanggan ??
+        o.pelanggan ??
+        o.customer ??
+        o.name ??
+        fb.customerName ??
+        ""
       ).trim();
-      const rawCustomerPhone = String(
-        o.customerPhone ?? o.customer_phone ?? o.phone ?? o.no_wa ?? o.no_hp ?? o.wa ?? fb.customerPhone ?? ""
+
+      let rawCustomerPhone = String(
+        o.customerPhone ??
+        o.customer_phone ??
+        o.phone ??
+        o.no_wa ??
+        o.no_hp ??
+        o.wa ??
+        o.whatsapp ??
+        fb.customerPhone ??
+        ""
       ).trim();
+
+      if (!rawCustomerPhone && rawCustomerName && clientData && Array.isArray(clientData.customers)) {
+        const foundCust = clientData.customers.find(
+          c => String(c.name || "").trim().toLowerCase() === rawCustomerName.toLowerCase()
+        );
+        if (foundCust && foundCust.phone) {
+          rawCustomerPhone = String(foundCust.phone).trim();
+        }
+      }
 
       const rawDropAt = o.dropAt ?? o.drop_at ?? o.created_at ?? fb.dropAt ?? getNavbarDate();
       const dropAtSec = formatDateTimeSec(rawDropAt);
@@ -2099,9 +2142,18 @@
 
     function hydrateClientUi() {
       if (!clientData) return;
+      clientData.tenant = clientData.tenant || {};
+      const extractedParfums = extractParfumsArray(clientData, clientData.tenant);
+      if (extractedParfums.length) {
+        clientData.tenant.parfums = extractedParfums;
+      } else if (!Array.isArray(clientData.tenant.parfums)) {
+        clientData.tenant.parfums = [];
+      }
+
       clientData.services = Array.isArray(clientData.services) ? clientData.services.map(normalizeService) : [];
       clientData.orders = Array.isArray(clientData.orders) ? clientData.orders.map(o => normalizeOrder(o)) : [];
-      document.getElementById("hdrLaundryName").textContent = clientData.tenant.laundryName;
+
+      document.getElementById("hdrLaundryName").textContent = clientData.tenant.laundryName || "Laundry Tanyoe";
       document.getElementById("parfumSelect").innerHTML =
         (clientData.tenant.parfums || []).map(p => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join("");
       document.getElementById("servicePicker").innerHTML =
@@ -2116,10 +2168,26 @@
         return;
       }
       if (!session || !session.tenant_id) return;
+      const prevParfums = (clientData && clientData.tenant && Array.isArray(clientData.tenant.parfums))
+        ? [...clientData.tenant.parfums]
+        : null;
+
       const res = await callRpc("tenant_bundle", { p_tenant_id: session.tenant_id });
-      if (!res.ok) return alert(res.message || "Gagal memuat data.");
+      if (!res || !res.ok) return alert((res && res.message) || "Gagal memuat data.");
+
+      res.tenant = res.tenant || {};
+      const freshParfums = extractParfumsArray(res, res.tenant);
+      if (!freshParfums.length && prevParfums && prevParfums.length) {
+        res.tenant.parfums = prevParfums;
+      } else {
+        res.tenant.parfums = freshParfums;
+      }
+
       clientData = res;
       hydrateClientUi();
+      if (!document.getElementById("ownerSubPengaturan").classList.contains("hidden")) {
+        loadSettingsForm();
+      }
       if (!document.getElementById("ownerSubSubscribe").classList.contains("hidden")) {
         renderSubscribeTab();
       }
@@ -2606,12 +2674,13 @@
           : o.payStatus === "DP"
             ? '<span class="badge dp">DP ' + rp(due) + '</span>'
             : '<span class="badge unpaid">BELUM LUNAS</span>';
+        const custText = formatCustomerLine(o.customerName, o.customerPhone);
 
         return (
           '<div class="rekap-row">' +
             '<div class="rekap-info">' +
-              '<strong>' + esc(formatCustomerLine(o.customerName, o.customerPhone)) + '</strong>' +
-              '<span class="muted">' + esc(o.code) + '</span>' +
+              '<span class="badge" style="background:#e2e8f0; color:#0f172a;">' + esc(o.code) + '</span>' +
+              '<strong>' + esc(custText) + '</strong>' +
               badge +
             '</div>' +
             '<div class="rekap-actions">' +
@@ -2626,13 +2695,20 @@
     }
 
     async function confirmHandover(orderId) {
-      if (!confirm("Sudah Lunas?")) return;
+      const rawOrder = (clientData && clientData.orders ? clientData.orders : []).find(
+        x => String(x.id ?? x.order_id) === String(orderId)
+      );
+      const o = rawOrder ? normalizeOrder(rawOrder) : null;
+      const invLabel = o ? o.code : String(orderId);
+      const custLabel = o ? formatCustomerLine(o.customerName, o.customerPhone) : "pelanggan";
+
+      if (!confirm("Apakah Cucian " + invLabel + " atas nama " + custLabel + " sudah lunas?")) return;
+
       if (isDemoMode) {
-        const o = (clientData.orders || []).find(x => String(x.id) === String(orderId));
-        if (o) {
-          o.status = "SELESAI";
-          o.payStatus = "LUNAS";
-          o.paidAmount = o.total;
+        if (rawOrder) {
+          rawOrder.status = "SELESAI";
+          rawOrder.payStatus = "LUNAS";
+          rawOrder.paidAmount = rawOrder.total;
         }
         renderRekap();
         return;
@@ -2737,9 +2813,12 @@
     }
 
     function loadSettingsForm() {
+      if (!clientData || !clientData.tenant) return;
+      const parfums = extractParfumsArray(clientData, clientData.tenant);
+      clientData.tenant.parfums = parfums;
       document.getElementById("setLaundryName").value = clientData.tenant.laundryName || "";
       document.getElementById("setBankInfo").value = clientData.tenant.bankInfo || "";
-      document.getElementById("setParfums").value = (clientData.tenant.parfums || []).join(", ");
+      document.getElementById("setParfums").value = parfums.join(", ");
       document.getElementById("setMissedMsg").value = clientData.tenant.missedCustomerMessage || "";
       const qImg = document.getElementById("setQrisPreview");
       if (clientData.tenant.qrisImage) { qImg.src = clientData.tenant.qrisImage; qImg.style.display = "block"; }
@@ -2747,12 +2826,19 @@
     }
 
     async function saveSettings() {
-      const parfums = document.getElementById("setParfums").value.split(",").map(x => x.trim()).filter(Boolean);
+      const parfums = document.getElementById("setParfums").value
+        .split(",")
+        .map(x => x.trim())
+        .filter(Boolean);
+      const laundryName = document.getElementById("setLaundryName").value.trim();
+      const bankInfo = document.getElementById("setBankInfo").value.trim();
+      const missedMsg = document.getElementById("setMissedMsg").value;
+
       if (isDemoMode) {
-        clientData.tenant.laundryName = document.getElementById("setLaundryName").value.trim() || clientData.tenant.laundryName;
-        clientData.tenant.bankInfo = document.getElementById("setBankInfo").value.trim();
+        clientData.tenant.laundryName = laundryName || clientData.tenant.laundryName;
+        clientData.tenant.bankInfo = bankInfo;
         clientData.tenant.parfums = parfums;
-        clientData.tenant.missedCustomerMessage = document.getElementById("setMissedMsg").value;
+        clientData.tenant.missedCustomerMessage = missedMsg;
         hydrateClientUi();
         return alert("Pengaturan simulasi diperbarui (Mode Demo).");
       }
@@ -2762,14 +2848,21 @@
       try {
         const res = await callRpc("tenant_save_settings", {
           p_tenant_id: session.tenant_id,
-          p_laundry_name: document.getElementById("setLaundryName").value.trim(),
-          p_bank_info: document.getElementById("setBankInfo").value.trim(),
+          p_laundry_name: laundryName,
+          p_bank_info: bankInfo,
           p_qris_image: clientData.tenant.qrisImage || "",
-          p_missed_msg: document.getElementById("setMissedMsg").value,
+          p_missed_msg: missedMsg,
           p_parfums: parfums
         });
         if (!res || !res.ok) return alert((res && res.message) || "Gagal menyimpan.");
+
+        clientData.tenant.parfums = parfums;
         await reloadClientBundle();
+        if (!clientData.tenant.parfums || !clientData.tenant.parfums.length) {
+          clientData.tenant.parfums = parfums;
+          hydrateClientUi();
+          loadSettingsForm();
+        }
         alert("Pengaturan tersimpan.");
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = "Simpan Pengaturan"; }
